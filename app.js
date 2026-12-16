@@ -681,16 +681,26 @@ W.createIntake=v=>{const p=E('section','panel wtitle'), d=draft; p.append(E('h2'
   const own=(d.veh&&d.veh.inList&&d.veh.items)?d.veh.items.filter(n=>d.items.indexOf(n)<0):[];
   if(own.length){itemBox.append(E('p','tagline','بنود العربية دي:'));const row=E('div','row');own.slice(0,4).forEach(n=>row.append(B(n,'secondary ownitem',()=>{d.items.push(n);paintItems();},'check')));itemBox.append(row);}
   const pick=E('div','pick');
-  const search=E('input','entry pick-search');search.type='search';search.placeholder='دوّر على البند: اكتب أول حرف أو اتنين';search.setAttribute('aria-label','بحث في بنود الورشة');search.value=d.pickQ||'';
+  const search=E('input','entry pick-search');search.type='search';search.placeholder='دوّر على البند أو نوع العمل: اعمال ميكانيكا مثلًا';search.setAttribute('aria-label','بحث في بنود الورشة أو نوع العمل');search.value=d.pickQ||'';
+  const typesBox=E('div','pick-types');typesBox.setAttribute('role','group');typesBox.setAttribute('aria-label','أنواع أعمال الصيانة');
   const listBox=E('div','pick-list');listBox.setAttribute('role','group');listBox.setAttribute('aria-label','بنود الورشة');
   const norm=t=>String(t==null?'':t).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
   const chosen=()=>{d.pickChosen=d.pickChosen||[];return d.pickChosen;};
-  const drawList=()=>{listBox.replaceChildren();const q=norm(d.pickQ||'');const all=refItems().map(it=>it.n);const hits=(q?all.filter(n=>norm(n).indexOf(q)>=0):all).slice(0,40);
-   if(!hits.length){listBox.append(E('p','tagline','مفيش بند بالحرف ده. اكتبه تحت لو مش موجود.'));return;}
+  const countOf=w=>refItems().filter(it=>it.w===w).length;
+  const drawTypes=()=>{typesBox.replaceChildren();
+   const allChip=B(d.pickType?'كل الأنواع':'كل البنود ('+refItems().length+')','pick-chip'+(d.pickType?'':' on'),()=>{d.pickType='';drawTypes();drawList();});
+   allChip.setAttribute('aria-pressed',String(!d.pickType));typesBox.append(allChip);
+   const shown=d.pickType?[d.pickType]:refTypes();
+   shown.forEach(t=>{const c=B(t+' ('+countOf(t)+')','pick-chip'+(d.pickType===t?' on':''),()=>{d.pickType=d.pickType===t?'':t;drawTypes();drawList();try{if(d.pickType)listBox.scrollIntoView({block:'nearest'});}catch(_){}});c.setAttribute('aria-pressed',String(d.pickType===t));typesBox.append(c);});};
+  const drawList=()=>{listBox.replaceChildren();const q=norm(d.pickQ||'');
+   let pool=refItems();if(d.pickType)pool=pool.filter(it=>it.w===d.pickType);
+   if(q)pool=pool.filter(it=>norm(it.n).indexOf(q)>=0||norm(it.w).indexOf(q)>=0);
+   const hits=pool.slice(0,60).map(it=>it.n);
+   if(!hits.length){listBox.append(E('p','tagline',d.pickType?'مفيش بنود تحت النوع ده بالحرف اللي كتبته.':'مفيش بند بالحرف ده. اكتبه تحت لو مش موجود.'));return;}
    hits.forEach(n=>{const on=chosen().indexOf(n)>=0||d.items.indexOf(n)>=0;const b=B(n,'pick-row'+(on?' on':''),()=>{const c=chosen();const i=c.indexOf(n);if(i>=0)c.splice(i,1);else if(d.items.indexOf(n)<0)c.push(n);drawList();},on?'check':'plus');b.setAttribute('aria-pressed',String(on));listBox.append(b);});};
   const addAll=B('أضف المحدد','primary',()=>{let added=0;chosen().forEach(n=>{if(d.items.indexOf(n)<0&&d.items.length<12){d.items.push(n);added++;}});d.pickChosen=[];if(added)paintItems();else notice('اختار بند من القائمة الأول.',true);},'plus');
   search.oninput=()=>{d.pickQ=search.value;drawList();};
-  pick.append(search,listBox,addAll);itemBox.append(pick);drawList();
+  pick.append(typesBox,search,listBox,addAll);itemBox.append(pick);drawTypes();drawList();
   const fl=E('input','entry');fl.placeholder='بند مش في القائمة';const add=B('اضف','secondary',()=>{const n=(fl.value||'').trim();if(!n)return;if(d.items.indexOf(n)<0)d.items.push(n);fl.value='';paintItems();},'plus');const fr=E('div','row');fr.append(fl,add);itemBox.append(fr);
  };
  const needL=lab('المطلوب لاستكمال الصيانة');const need=E('textarea','entry');need.maxLength=400;need.value=d.need||'';need.oninput=()=>{d.need=need.value;};needL.append(need);p.append(needL);
