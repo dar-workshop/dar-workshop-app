@@ -1,5 +1,28 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
+
+/* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
+(function(){
+  var shown=false;
+  function guard(){
+    if(shown)return;
+    try{
+      var v=document.getElementById('view');
+      if(!v||v.firstChild)return;           /* لو فيه أي حاجة اترسمت، مانلمسهاش */
+      shown=true;
+      v.setAttribute('data-fatal','1');
+      var s=document.createElement('section');
+      s.className='panel wtitle';s.setAttribute('dir','rtl');
+      var h=document.createElement('h2');h.textContent='التطبيق ما فتحش';
+      var p=document.createElement('p');p.textContent='حصل خطأ أثناء فتح الشاشة. دوس «تحديث» فوق، ولو المشكلة كملت كلّم مكتب الصيانة.';
+      s.appendChild(h);s.appendChild(p);v.appendChild(s);
+    }catch(_){}
+  }
+  window.addEventListener('error',function(e){if(e&&e.message)guard();});
+  window.addEventListener('unhandledrejection',function(){guard();});
+})();
+/* جلسة فني قديمة متخزنة على الجهاز: تتشال بهدوء لأن دخول الفنيين متوقف. */
+try{var _tk='dar-workshop-'+window.STORAGE_SCOPE+'-tech';if(!SHOW_TECH_LOGIN&&localStorage.getItem(_tk))localStorage.removeItem(_tk);}catch(_){}
 const DAR_BACKEND = window.DAR_BACKEND;
 const DAR_WRITES = ['apiSign','apiStart','apiBegin','apiFinish','apiClose','apiCreate','apiAdminEdit','apiTeamSave','apiVoice'];
 window.__darInline=true;
