@@ -269,3 +269,11 @@ body{max-width:100%;overflow-x:clip}
 .row>*{min-width:0;flex:1 1 auto}
 button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .image-grid button,.st,.secondary.voice-file{overflow-wrap:anywhere}
+
+/* ---------- صورة العطل ووصف العميل ---------- */
+.fault{margin-top:10px}
+.fault-slot{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.fault-photo{width:100%;max-width:100%;height:auto;border-radius:14px;border:2px solid var(--line);display:block}
+.desc-text{background:#f7fbff;border:1px solid #cfe0f2;border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.pin-blocked{border:2px solid #e7b4ae;background:#fff6f5;border-radius:14px;padding:12px;font-size:17px;line-height:1.7}
+.pin-blocked p{margin:0}
