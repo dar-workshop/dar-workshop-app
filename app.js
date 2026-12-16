@@ -1,4 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
+var CLIENT_BUILD='27';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -300,7 +301,7 @@ W.accountSheet=()=>{
  document.querySelectorAll('.sheet-back').forEach(x=>x.remove());
  const back=E('div','sheet-back'),panel=E('section','sheet'),head=E('div','sheet-head'),body=E('div','sheet-body');
  head.append(E('h2','','حسابي'),B('إغلاق','sheet-close',()=>back.remove(),'back'));
- body.append(E('div','acct-name',c.name),E('div','acct-meta',roleAr[role]||''),E('div','acct-meta','رقمك الوظيفي: '+c.number));
+ const verLine=E('div','acct-meta','إصدار التطبيق '+CLIENT_BUILD+' · نسخة السيرفر …');body.append(E('div','acct-name',c.name),E('div','acct-meta',roleAr[role]||''),E('div','acct-meta','رقمك الوظيفي: '+c.number),verLine);rpc('apiWorkshopVersion',c).then(v=>{verLine.textContent='إصدار التطبيق '+CLIENT_BUILD+' · نسخة السيرفر '+(v||'—');}).catch(()=>{verLine.textContent='إصدار التطبيق '+CLIENT_BUILD+' · نسخة السيرفر غير متاحة';});
  const openPin=()=>{
   body.replaceChildren();
   const msg=E('p','tagline','اكتب رقمك الحالي، وبعدين الجديد مرتين.');
@@ -331,7 +332,7 @@ W.accountSheet=()=>{
  back.onclick=e=>{if(e.target===back)back.remove();};
  if(W.accountPaint)W.accountPaint();
 };
-W.loginPage=(again=false)=>{if(tab==='tech'&&!SHOW_TECH_LOGIN){tab='board';notice('الدخول للفنيين متوقف مؤقتًا. الشغل بيمشي من المشرف.');}if(tab==='admin')return W.promptSign('admin',()=>{load();},again);if(tab==='tech')return W.promptSign('tech',()=>{load();},again);if(again&&tab==='board')return W.promptSign('supervisor',()=>load(),true);const p=E('section','panel wtitle');p.append(E('h2','','ورشة الصيانة'),E('p','tagline','اختار مين هيفتح الشاشة.'));for(const [k,v] of Object.entries(names))if(k!=='tech'||SHOW_TECH_LOGIN)p.append(B(v,'primary',()=>{tab=k==='admin'?'admin':k==='tech'?'tech':'board';W.promptSign(k,()=>load(),again);},k==='admin'?'clip':'helmet'));W.header('ورشة الصيانة');$('#view').replaceChildren(W.brandedCard(p));$('#tabbar').hidden=true;};
+W.loginPage=(again=false)=>{if(tab==='tech'&&!SHOW_TECH_LOGIN){tab='board';notice('الدخول للفنيين متوقف مؤقتًا. الشغل بيمشي من المشرف.');}if(tab==='admin')return W.promptSign('admin',()=>{load();},again);if(tab==='tech')return W.promptSign('tech',()=>{load();},again);if(again&&tab==='board')return W.promptSign('supervisor',()=>load(),true);const p=E('section','panel wtitle');p.append(E('h2','','ورشة الصيانة'),E('p','tagline','اختار مين هيفتح الشاشة.'));for(const [k,v] of Object.entries(names))if(k!=='tech'||SHOW_TECH_LOGIN)p.append(B(v,'primary',()=>{tab=k==='admin'?'admin':k==='tech'?'tech':'board';W.promptSign(k,()=>load(),again);},k==='admin'?'clip':'helmet'));W.header('ورشة الصيانة');p.append(E('p','tagline','إصدار التطبيق '+CLIENT_BUILD));$('#view').replaceChildren(W.brandedCard(p));$('#tabbar').hidden=true;};
 })();
 ;
 (()=>{
