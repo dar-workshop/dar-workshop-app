@@ -277,3 +277,8 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .desc-text{background:#f7fbff;border:1px solid #cfe0f2;border-radius:12px;padding:10px 12px;font-size:17px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .pin-blocked{border:2px solid #e7b4ae;background:#fff6f5;border-radius:14px;padding:12px;font-size:17px;line-height:1.7}
 .pin-blocked p{margin:0}
+
+/* ---------- قائمة الإداريات: العدد وزر الأقدم ---------- */
+.list-count{font-size:13px;color:#415369;background:#eef3f9;border-radius:10px;padding:7px 10px;margin:6px 0}
+.admin-list button.secondary{margin-top:6px}
+.unlock .pin-blocked{margin:8px 0}

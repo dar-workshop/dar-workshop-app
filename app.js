@@ -48,7 +48,14 @@ const $=s=>document.querySelector(s), E=(tag,cls,txt)=>{const n=document.createE
 const B=(text,cls,fn,icon)=>{const b=E('button',cls);if(icon)b.append(W.icon(icon));b.append(document.createTextNode(text));b.onclick=fn;return b;};
 const rpc=(name,...args)=>window.demo?window.demo(name,args):transportCall(name,args);
 const notice=(msg,err=false)=>{const n=$('#notice');n.hidden=!msg;n.className=err?'error':'';n.textContent=msg;};
-let data, tab=window.START, draft=null, busy=false, loading=false, adminDirty=false, reportDate='', reportSite='', queueDate='', adminStage='';
+const DEVICE_LOCKED_TEXT='الجهاز ده مش مربوط بحسابك، اطلب من مكتب الصيانة يفكوا ربط الجهاز القديم من شاشة «الفريق» وبعدها ادخل هنا برقمك السري.';
+const errCode=(e,k)=>{if(!e)return false;if(e.code===k)return true;const m=String(e.message||'');if(k==='DEVICE_LOCKED')return m.indexOf('مش مربوط بحسابك')>=0;if(k==='PIN_SETUP')return m.indexOf('لازم تختار رقم سري')>=0||m.indexOf('مش مسموح')>=0;return false;};
+const IDLE_MS=1800000;
+const roleOfTab=k=>k==='board'?'supervisor':k;
+const seenKey=r=>'dar-workshop-'+window.STORAGE_SCOPE+'-seen-'+r;
+const touchRole=r=>{try{localStorage.setItem(seenKey(r),String(Date.now()));}catch(_){}};
+function needsUnlock(k){const r=(data&&data.admin)?'admin':roleOfTab(k),c=W.credential(r);if(!c)return false;if(draft)return false;let seen=0;try{seen=Number(localStorage.getItem(seenKey(r))||0);}catch(_){seen=0;}if(!seen){touchRole(r);return false;}return Date.now()-seen>IDLE_MS;}
+let data, tab=window.START, draft=null, busy=false, loading=false, adminDirty=false, reportDate='', reportSite='', queueDate='', adminStage='', adminLimit=200;
 let team=null, teamErr='';
 const datefmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
 const day=ms=>{if(!ms)return '';const p=Object.fromEntries(datefmt.formatToParts(ms).map(x=>[x.type,x.value]));return [p.year,p.month,p.day].join('-');};
@@ -58,10 +65,10 @@ const time=ms=>ms?new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',hour:
 const statusLabel=s=>s==='مرفوعة للإداريات'?'مرفوعة لمكتب الصيانة':s;
 function statusClass(s){return s==='جديدة'?'new':['مستلمة','شغالة','مراجعة المشرف'].includes(s)?'work':s==='مرفوعة للإداريات'?'done':'closed';}
 const screenCred=()=>W.credential((data&&data.admin)?'admin':tab==='board'?'supervisor':tab);
-async function load(silent=false){if(loading||busy||draft||silent&&(adminDirty||tab==='admin'))return;loading=true;try{if($('#view .pin-panel'))return;const cred=screenCred();if(!cred&&!window.demo){W.loginPage();return;}const requested=tab,next=await rpc('apiGet',cred);if(tab!==requested){setTimeout(()=>load(),0);return;}data=next;render();W.workshopAlerts?.observe(next);notice('');}catch(e){if(String(e.message).includes('LOGIN_REQUIRED')){W.loginPage(true);return;}notice(e.message||'التحديث ما تمش. جرّب تاني.',true);}finally{loading=false;}}
+async function load(silent=false){if(loading||busy||draft||silent&&(adminDirty||tab==='admin'))return;loading=true;try{if($('#view .pin-panel'))return;const cred=screenCred();if(!cred&&!window.demo){W.loginPage();return;}const requested=tab,next=await rpc('apiGet',cred);if(tab!==requested){setTimeout(()=>load(),0);return;}data=next;render();W.workshopAlerts?.observe(next);notice('');}catch(e){if(errCode(e,'DEVICE_LOCKED')){W.deviceBlocked(()=>load());return;}if(String(e.message).includes('LOGIN_REQUIRED')){W.loginPage(true);return;}notice(e.message||'التحديث ما تمش. جرّب تاني.',true);}finally{loading=false;}}
 function roleCan(k){const r=data&&data.role,adm=!!(data&&data.admin);if(k==='admin')return adm;if(k==='board')return adm||r==='supervisor';if(k==='tech')return adm||r==='supervisor'||r==='tech';return false;}
 function render(){if(!data)return;if(!roleCan(tab))tab=data.role==='tech'?'tech':'board';W.header(({board:'لوحة المشرف',tech:'شاشة الفني',admin:'مكتب الصيانة'})[tab]||'ورشة الصيانة',data.meta.site);const v=$('#view'), nav=$('#tabbar');v.replaceChildren();nav.replaceChildren();nav.hidden=!!draft;
-[['board','المشرف','grid'],['tech','الفني','helmet'],['admin','مكتب الصيانة','clip']].filter(([k])=>roleCan(k)).forEach(([k,t,i])=>nav.append(B(t,tab===k?'on':'',()=>{if(k!==tab&&adminDirty&&!confirm('هتسيب التعديلات من غير حفظ؟'))return;adminDirty=false;tab=k;if(window.demo){render();return;}data=null;$('#view').replaceChildren();load();},i)));
+[['board','المشرف','grid'],['tech','الفني','helmet'],['admin','مكتب الصيانة','clip']].filter(([k])=>roleCan(k)).forEach(([k,t,i])=>nav.append(B(t,tab===k?'on':'',()=>{if(k!==tab&&adminDirty&&!confirm('هتسيب التعديلات من غير حفظ؟'))return;adminDirty=false;const go=()=>{tab=k;if(window.demo){render();return;}data=null;$('#view').replaceChildren();load();};if(k!==tab&&needsUnlock(k))return W.unlock(k,go);go();},i)));
 W.workshopAlerts?.paint();if(draft){if(draft.create)W.createIntake(v);else if(draft.adminEdit)adminEdit(v);else W.supervisorDetail(v);return;}W.alertView.reset();if(tab==='admin'&&data.admin){admin(v);return;}if(tab==='tech'){W.tech(v);return;}if(data.role==='supervisor')v.append(W.newIntakeButton());
 const summary=E('div','summary');for(const [k,t] of [['جديدة','جديدة'],['مستلمة','مستلمة'],['شغالة','شغالة'],['مراجعة المشرف','للمراجعة'],['مرفوعة للإداريات','لمكتب الصيانة'],['مقفولة','مقفولة']]){const tile=E('div','s'+(summary.children.length+1));tile.append(E('b','',data.jobs.filter(j=>j.status===k).length),E('span','',t));summary.append(tile);}v.append(summary);
 const board=E('div','board');const active=[...data.jobs.filter(j=>j.status!=='مقفولة'),...data.jobs.filter(j=>j.status==='مقفولة').sort((a,b)=>b.closedAt-a.closedAt).slice(0,20)];active.sort((a,b)=>['مراجعة المشرف','جديدة','مستلمة','شغالة','مرفوعة للإداريات','مقفولة'].indexOf(a.status)-['مراجعة المشرف','جديدة','مستلمة','شغالة','مرفوعة للإداريات','مقفولة'].indexOf(b.status)||a.requested-b.requested);active.forEach(j=>board.append(card(j,()=>{if(['مرفوعة للإداريات','مقفولة'].includes(j.status)){showTrail(j);return;}if(data.role==='supervisor'||(data&&data.admin)||window.demo)W.open(j);})));v.append(board);if(!active.length)v.append(E('p','empty','مفيش طلبات مفتوحة.'));
@@ -93,7 +100,7 @@ function teamPanel(){const box=E('section','panel');box.append(E('h2','','الف
   list.append(E('h3','place-header',(team.roles.find(r=>r.k===role)||{}).t||role));
   people.forEach(p=>{const row=E('div','admin-row');const who=E('div','admin-who');
    who.append(E('strong','',p.name),E('span','sub','رقم '+p.number+' · '+(p.bound?'مربوط':'مش مربوط')+(p.last?' · آخر دخول '+p.last:'')));
-   row.append(who,E('span','pill '+(p.bound?'closed':'new'),p.bound?'مربوط':'مش مربوط'),B('تعديل','secondary',()=>personDialog(p),'edit'));list.append(row);});});
+   row.append(who,E('span','pill '+(p.bound?'closed':'new'),(p.devices>1?'مربوط على '+p.devices+' أجهزة':p.bound?'مربوط':'مش مربوط')),B('تعديل','secondary',()=>personDialog(p),'edit'));list.append(row);});});
  box.append(list,B('أضف شخص','secondary',()=>personDialog(null),'plus'));
  return box;}
 function personDialog(p){const isNew=!p;const d=E('dialog','panel');d.append(E('h2','',isNew?'إضافة شخص':p.name));
@@ -102,11 +109,11 @@ function personDialog(p){const isNew=!p;const d=E('dialog','panel');d.append(E('
  const nm=mkf('الاسم',isNew?'':p.name);
  let role=isNew?'tech':p.role;
  if(isNew){const l=E('label','admin-field');l.append(E('span','','الدور'));const s=E('select','entry');[['tech','فني'],['supervisor','مشرف'],['admin','مكتب الصيانة']].forEach(([k,t])=>s.append(new Option(t,k)));s.value=role;s.onchange=()=>{role=s.value;};l.append(s);d.append(l);}
- else d.append(E('p','tagline','الدور: '+(p.roleAr||'')+(p.bound?' · مربوط':' · مش مربوط')));
+ else{const l=E('label','admin-field');l.append(E('span','','الدور'));const s=E('select','entry');[['tech','فني'],['supervisor','مشرف'],['admin','مكتب الصيانة']].forEach(([k,t])=>s.append(new Option(t,k)));s.value=p.role;s.onchange=()=>{role=s.value;};l.append(s);d.append(l,E('p','tagline',(p.bound?'مربوط':'مش مربوط')+' · الرقم السري والجهاز بيفضلوا زي ما هما، وهيدخل من شاشة الدور الجديد'));}
  const msg=E('p','tagline','');d.append(msg);
  const act=(payload,ok)=>{if(busy)return;busy=true;msg.className='tagline';msg.textContent='جاري الحفظ…';
   rpc('apiTeamSave',W.credential('admin'),payload).then(t=>{team=t;busy=false;d.close();d.remove();notice(ok);load();}).catch(e=>{busy=false;msg.className='error';msg.textContent=e.message||'الحفظ ما تمش';});};
- d.append(B('حفظ','primary',()=>act(isNew?{op:'add',number:num.value,name:nm.value,role}:{op:'save',number:p.number,newNumber:num.value,name:nm.value,role:p.role},'اتحفظ ✓'),'check'));
+ d.append(B('حفظ','primary',()=>act(isNew?{op:'add',number:num.value,name:nm.value,role}:{op:'save',number:p.number,newNumber:num.value,name:nm.value,role:role},'اتحفظ ✓'),'check'));
  if(!isNew){
   const pin=E('input','entry');pin.type='password';pin.inputMode='numeric';pin.maxLength=4;pin.autocomplete='off';pin.placeholder='رقم سري جديد (٤ أرقام)';
   d.append(pin,B('حدد رقم سري','secondary',()=>act({op:'pin',number:p.number,role:p.role,pin:pin.value},'الرقم السري اتحدد ✓')));
@@ -116,12 +123,14 @@ function personDialog(p){const isNew=!p;const d=E('dialog','panel');d.append(E('
  d.append(B('رجوع','secondary',()=>{d.close();d.remove();}));
  d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
 function adminAll(){const box=E('section','panel');box.append(E('h2','','كل الطلبات'),E('p','tagline','مكتب الصيانة بيشوف كل طلب في أي مرحلة، وتفتح أي طلب تعدّل فيه.'));
- const filt=E('select','entry');filt.setAttribute('aria-label','فلتر المرحلة');filt.append(new Option('كل المراحل',''));STAGES.forEach(([s])=>filt.append(new Option(statusLabel(s),s)));filt.value=adminStage;filt.onchange=()=>{adminStage=filt.value;render();};box.append(filt);
- const all=data.jobs.filter(j=>!adminStage||j.status===adminStage).sort((a,b)=>STAGES.findIndex(([s])=>s===a.status)-STAGES.findIndex(([s])=>s===b.status)||(b.requested||0)-(a.requested||0));const list=all.slice(0,200);
+ const filt=E('select','entry');filt.setAttribute('aria-label','فلتر المرحلة');filt.append(new Option('كل المراحل',''));STAGES.forEach(([s])=>filt.append(new Option(statusLabel(s),s)));filt.value=adminStage;filt.onchange=()=>{adminStage=filt.value;adminLimit=200;render();};box.append(filt);
+ const all=data.jobs.filter(j=>!adminStage||j.status===adminStage).sort((a,b)=>STAGES.findIndex(([s])=>s===a.status)-STAGES.findIndex(([s])=>s===b.status)||(b.requested||0)-(a.requested||0));const shown=Math.min(all.length,adminLimit);const list=all.slice(0,shown);
  const wrap=E('div','admin-list');
  list.forEach(j=>{const row=E('div','admin-row');const who=E('div','admin-who');who.append(E('strong','',j.car),E('span','sub',[j.tech,j.supervisor].filter(Boolean).join(' · ')||'مفيش فني'));row.append(who,E('span','pill '+statusClass(j.status),statusLabel(j.status)),E('span','sub',j.requested?prettyDate(day(j.requested)):''),B('تعديل','secondary',()=>openAdminEdit(j),'edit'));wrap.append(row);});
  if(!list.length)wrap.append(E('p','empty','مفيش طلبات في المرحلة دي.'));
- box.append(wrap,E('p','tagline','العدد: '+all.length+' من '+data.jobs.length+(all.length>list.length?' · الأحدث أولاً، استخدم فلتر المرحلة للباقي':'')));return box;}
+ box.append(E('p','tagline list-count','بيعرض '+shown+' من '+all.length+' طلب'+(all.length>shown?' — فيه '+(all.length-shown)+' طلب أقدم لسه مخفيين':'')));
+ if(all.length>shown)box.append(B('شوف '+Math.min(200,all.length-shown)+' طلب أقدم','secondary',()=>{adminLimit+=200;render();}));
+ box.append(wrap);return box;}
 async function openAdminEdit(j){if(busy||draft)return;busy=true;notice('');try{const D=await rpc('apiAdminRead',W.credential('admin'),j.id);busy=false;adminDirty=false;draft={adminEdit:true,j,data:D};render();window.scrollTo(0,0);}catch(e){busy=false;notice(e.message||'الطلب ما اتفتحش.',true);}}
 function adminEdit(v){const d=draft,D=d.data,j=d.j;const mark=()=>{adminDirty=true;};
  const p=E('section','panel wtitle'),h=E('div','carhead'),idn=E('div');
@@ -171,7 +180,6 @@ function saved(k){try{return JSON.parse(localStorage.getItem('dar-workshop-'+win
 function store(k,s){mem[k]=s;try{localStorage.setItem('dar-workshop-'+window.STORAGE_SCOPE+'-'+k,JSON.stringify(s));}catch(_){notice('المتصفح مش قادر يفتكر الجهاز. خليه مفتوح أو راجع الإداريات.',true);}}
 W.credential=k=>{const c=mem[k]||saved(k);return c?.token?c:null;};
 const DEVICE_LOCKED_TEXT='الجهاز ده مش مربوط بحسابك، اطلب من مكتب الصيانة يفكوا ربط الجهاز القديم من شاشة «الفريق» وبعدها ادخل هنا برقمك السري.';
-const errCode=(e,k)=>{if(!e)return false;if(e.code===k)return true;const m=String(e.message||'');if(k==='DEVICE_LOCKED')return m.indexOf('مش مربوط بحسابك')>=0;if(k==='PIN_SETUP')return m.indexOf('لازم تختار رقم سري')>=0||m.indexOf('مش مسموح')>=0;return false;};
 W.promptSign=(role,next,again=false)=>{
 const old=mem[role]||saved(role),existing=!again&&W.credential(role);if(existing){next();return;}
 let device=(old&&old.device)||'',number=(old&&old.number)||'',stage='number',locked=false,busy=false;
@@ -208,7 +216,7 @@ const draw=()=>{box.replaceChildren();status.className='tagline';
    if(setup&&pin.value.trim()!==pin2.value.trim()){status.textContent='الرقمين مش زي بعض. اكتبهم تاني.';status.className='error';pin.value=pin2.value='';pin.focus();return;}
    if(!pin.value.trim()){status.textContent=setup?'اختار رقمك السري.':'اكتب رقمك السري.';status.className='error';return;}
    busy=true;submit.disabled=true;
-   try{const r=await rpc('apiSign',role,number,setup?'':pin.value,device,setup?pin.value:'');store(role,r);panel.remove();notice('أهلاً '+r.name+' ✓');next();}
+   try{const r=await rpc('apiSign',role,number,setup?'':pin.value,device,setup?pin.value:'');store(role,r);touchRole(role);panel.remove();notice('أهلاً '+r.name+' ✓');next();}
    catch(e){
     if(errCode(e,'DEVICE_LOCKED')){stage='blocked';draw();return;}
     if(errCode(e,'PIN_SETUP')&&!setup){stage='newpin';draw();return;}
@@ -224,6 +232,34 @@ const draw=()=>{box.replaceChildren();status.className='tagline';
  }
 };
 draw();W.header('ورشة الصيانة');$('#view').replaceChildren(W.brandedCard(panel));$('#tabbar').hidden=true;};
+W.deviceBlocked=(retry)=>{
+ const panel=E('section','panel wtitle pin-panel'),box=E('div','pin-blocked');
+ box.append(E('p','',DEVICE_LOCKED_TEXT));
+ panel.append(E('h2','','تأكيد الجهاز'),box,
+  B('جرّب تاني بعد ما يفكوا الربط','primary',()=>{panel.remove();retry();}),
+  B('رجوع','secondary',()=>{panel.remove();render();}));
+ $('#view').replaceChildren(W.brandedCard(panel));$('#tabbar').hidden=true;
+};
+W.unlock=(k,next)=>{
+ const role=(data&&data.admin)?'admin':roleOfTab(k),c=W.credential(role);if(!c)return next();
+ const panel=E('section','panel wtitle pin-panel'),status=E('p','tagline',''),box=E('div','');
+ panel.append(E('h2','','تأكيد الدخول'),status,box);
+ status.textContent='الشاشة دي مفتوحة من شوية. اكتب رقمك السري عشان تكمّل.';
+ const pin=E('input','entry');pin.type='password';pin.inputMode='numeric';pin.maxLength=4;pin.autocomplete='off';pin.placeholder='الرقم السري';pin.setAttribute('aria-label','الرقم السري');
+ const ok=B('دخول','primary',async()=>{
+  if(!pin.value.trim()){status.textContent='اكتب رقمك السري.';status.className='error';return;}
+  ok.disabled=true;
+  try{const r=await rpc('apiSign',role,c.number,pin.value,c.device||'');store(role,r);touchRole(role);panel.remove();notice('');next();}
+  catch(e){ok.disabled=false;if(errCode(e,'DEVICE_LOCKED')){panel.remove();W.deviceBlocked(next);return;}status.textContent=e.message||'الدخول ما تمش';status.className='error';pin.value='';}
+ },'key');
+ pin.onkeydown=e=>{if(e.key==='Enter')ok.click();};
+ box.append(pin,ok,B('رجوع','secondary',()=>{panel.remove();render();},'back'));
+ $('#view').replaceChildren(W.brandedCard(panel));$('#tabbar').hidden=true;
+ setTimeout(()=>pin.focus(),60);
+};
+let lastTouch=0;
+const touchNow=()=>{const now=Date.now();if(now-lastTouch<60000)return;lastTouch=now;const r=acctRole();if(W.credential(r))touchRole(r);};
+document.addEventListener('pointerdown',touchNow,true);document.addEventListener('keydown',touchNow,true);
 const roleAr={tech:'فني',supervisor:'مشرف',admin:'مكتب الصيانة'};
 const acctRole=()=>((data&&data.admin)?'admin':tab==='admin'?'admin':tab==='tech'?'tech':'supervisor');
 const initialsOf=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);return ((w[0]||'؟').slice(0,1)+(w[1]||'').slice(0,1));};
@@ -560,7 +596,7 @@ W.voicePlay=(id,i,role='admin')=>{const wrap=E('div','voice-play');const play=B(
 (()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recordTarget=null;
 const actingTech=()=>tab==='tech'&&!(data&&data.admin);const actingRole=()=>((data&&data.admin)?'admin':tab==='admin'?'admin':actingTech()?'tech':'supervisor');const REVIEW='مراجعة المشرف';
-W.tech=v=>{if(draft){job(v);return;}v.append(E('h2','sect','طلبات الورشة'),E('p','sect tagline','سجّل الشغل داخل الورشة وابعته للمشرف.'));const board=E('div','board');const name=W.credential('tech')?.name;const mine=(data&&data.admin)?data.jobs.filter(j=>j.status!=='مقفولة'):data.jobs.filter(j=>j.tech===name&&['مستلمة','شغالة',REVIEW,'مرفوعة للإداريات','مقفولة'].includes(j.status)||j.status==='جديدة'&&(!j.tech||j.tech===name));mine.forEach(j=>board.append(card(j,()=>{if([REVIEW,'مرفوعة للإداريات','مقفولة'].includes(j.status))showTrail(j);else W.open(j);})));v.append(board);if(!mine.length)v.append(E('p','empty','مفيش طلبات متاحة دلوقتي.'));};
+W.tech=v=>{if(draft){job(v);return;}v.append(E('h2','sect','طلبات الورشة'),E('p','sect tagline','سجّل الشغل داخل الورشة وابعته للمشرف.'));const board=E('div','board');const name=W.credential('tech')?.name;const mine=(data&&data.admin)?data.jobs.filter(j=>j.status!=='مقفولة'):data.jobs.filter(j=>j.tech===name&&['مستلمة','شغالة',REVIEW,'مرفوعة للإداريات','مقفولة'].includes(j.status)||j.status==='جديدة'&&(!j.tech||j.tech===name));mine.forEach(j=>board.append(card(j,()=>{if(j.status===REVIEW)W.techReview(j);else if(['مرفوعة للإداريات','مقفولة'].includes(j.status))showTrail(j);else W.open(j);})));v.append(board);if(!mine.length)v.append(E('p','empty','مفيش طلبات متاحة دلوقتي.'));};
 W.photoPanel=(j,auto)=>{
  const box=E('section','panel fault'),slot=E('div','fault-slot');
  box.append(E('h2','','صورة العطل'));
@@ -575,6 +611,16 @@ W.photoPanel=(j,auto)=>{
  box.append(slot);
  if(auto)load();else slot.append(B('شوف صورة العطل','secondary',load,'search'));
  return box;
+};
+W.techReview=j=>{
+ const v=$('#view'),p=E('section','panel wtitle');
+ p.append(E('div','carhead',j.car),E('div','tagline',[j.type,j.model,j.id].filter(Boolean).join(' • ')));
+ p.append(E('h2','','الشغل اللي بعته للمشرف'),E('p','tagline','مستني مراجعة المشرف. تقدر تسمع تسجيلك تاني من هنا.'));
+ const lines=j.lines||[];
+ lines.forEach((l,i)=>{const box=E('div','admin-line');box.append(E('strong','',l.cat+(l.place?' · '+l.place:'')));if(l.text)box.append(E('p','',l.text));if(l.audio)box.append(W.voicePlay(j.id,i,'tech'));p.append(box);});
+ if(!lines.length)p.append(E('p','empty','مفيش بنود مسجلة.'));
+ p.append(B('رجوع','secondary',()=>{render();load();},'back'));
+ v.replaceChildren(p);window.scrollTo(0,0);
 };
 W.supervisorDetail=v=>job(v);
 const localToken=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
