@@ -261,3 +261,11 @@ h1,h2,h3{margin:0;font-weight:800}
 .sheet .primary,.sheet .secondary{margin-top:10px}
 .sheet .entry{margin:8px 0}
 .danger{background:#fff0ee!important;color:#8a1414!important;border:1px solid #f3c9c4}
+
+/* لا تسمح للصفحة إنها تبقى أوسع من الشاشة (RTL على موبايل ضيق) */
+html{overflow-x:clip}
+body{max-width:100%;overflow-x:clip}
+.row{flex-wrap:wrap}
+.row>*{min-width:0;flex:1 1 auto}
+button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
+.image-grid button,.st,.secondary.voice-file{overflow-wrap:anywhere}
