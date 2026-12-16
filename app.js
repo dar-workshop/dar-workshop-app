@@ -1,4 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
+var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 const DAR_BACKEND = window.DAR_BACKEND;
 const DAR_WRITES = ['apiSign','apiStart','apiBegin','apiFinish','apiClose','apiCreate','apiAdminEdit','apiTeamSave','apiVoice'];
 window.__darInline=true;
