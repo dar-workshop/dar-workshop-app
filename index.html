@@ -2,11 +2,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Kufi+Arabic:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css"></head><body>
-<header id="topbar"><div class="brand-head"><span id="header-mark"></span><strong><span id="screen-title">ورشة الصيانة</span><small id="site"></small></strong></div><button id="refresh" aria-label="تحديث">⟳</button></header>
+<header id="topbar"><div class="brand-head"><span id="header-mark"></span><strong><span id="screen-title">ورشة الصيانة</span><small id="site"></small></strong></div><div class="head-tools"><button id="refresh" aria-label="تحديث">⟳</button><button id="account" aria-label="الحساب" hidden></button></div></header>
 <div id="notice" role="status"></div><aside id="workshop-alert" hidden></aside><main id="view"></main><nav id="tabbar"></nav><article id="daily-print" aria-label="بيان عمل الورشة اليومي"></article>
 <script>window.STORAGE_SCOPE='dar-workshop';window.START=(new URLSearchParams(location.search).get('page')||'board');</script>
 
 <script src="config.js"></script>
 <script src="app.js"></script>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{});}</script>
+<script>(function(){if(!('serviceWorker' in navigator))return;var KEY='dar-workshop-reload-at',FIRST='dar-workshop-sw-seen',pending=false;try{if(navigator.serviceWorker.controller)sessionStorage.setItem(FIRST,'1');}catch(_){}function bump(){try{navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update();});}catch(_){}}function busy(){try{return typeof draft!=='undefined'&&draft;}catch(_){return false;}}function go(){if(busy())return;var last=0;try{last=Number(sessionStorage.getItem(KEY)||0);}catch(_){}if(Date.now()-last<20000)return;try{sessionStorage.setItem(KEY,String(Date.now()));}catch(_){}location.reload();}navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(){bump();}).catch(function(){});addEventListener('load',bump);addEventListener('focus',bump);document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){bump();if(pending)go();}});setInterval(function(){bump();if(pending)go();},120000);setInterval(function(){if(pending)go();},3000);navigator.serviceWorker.addEventListener('controllerchange',function(){var seen=false;try{seen=sessionStorage.getItem(FIRST)==='1';}catch(_){seen=true;}if(!seen){try{sessionStorage.setItem(FIRST,'1');}catch(_){}return;}if(busy()){pending=true;return;}go();});})();</script>
 </body></html>
