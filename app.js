@@ -51,6 +51,12 @@ const notice=(msg,err=false)=>{const n=$('#notice');n.hidden=!msg;n.className=er
 const DEVICE_LOCKED_TEXT='الجهاز ده مش مربوط بحسابك، اطلب من مكتب الصيانة يفكوا ربط الجهاز القديم من شاشة «الفريق» وبعدها ادخل هنا برقمك السري.';
 const errCode=(e,k)=>{if(!e)return false;if(e.code===k)return true;const m=String(e.message||'');if(k==='DEVICE_LOCKED')return m.indexOf('مش مربوط بحسابك')>=0;if(k==='PIN_SETUP')return m.indexOf('لازم تختار رقم سري')>=0||m.indexOf('مش مسموح')>=0;return false;};
 const IDLE_MS=1800000;
+let REF=null;
+function refStored(){try{const x=JSON.parse(localStorage.getItem('dw_ref')||'null');return x&&Array.isArray(x.types)&&Array.isArray(x.items)?x:null;}catch(_){return null;}}
+function refSave(x){try{localStorage.setItem('dw_ref',JSON.stringify(x));}catch(_){}}
+async function refGet(){if(REF&&refTypes().length)return REF;const c=refStored();if(c&&c.types&&c.types.length&&Date.now()-((c.at||0))<86400000){REF=c;return REF;}try{const r=await rpc('apiRef',W.credential(actingRole()));if(r&&Array.isArray(r.items)&&r.items.length){REF=Object.assign({},r,{at:Date.now()});refSave(REF);}else REF=c||{types:[],items:[]};}catch(_){REF=c||{types:[],items:[]};}return REF;}
+const refTypes=()=>((REF&&REF.types)||[]);
+const refItems=()=>((REF&&REF.items)||[]);
 const roleOfTab=k=>k==='board'?'supervisor':k;
 const seenKey=r=>'dar-workshop-'+window.STORAGE_SCOPE+'-seen-'+r;
 const touchRole=r=>{try{localStorage.setItem(seenKey(r),String(Date.now()));}catch(_){}};
@@ -145,7 +151,7 @@ function adminEdit(v){const d=draft,D=d.data,j=d.j;const mark=()=>{adminDirty=tr
  [4,7,8,9,10,12].forEach(i=>{formInputs[i]=mk(moreBody,D.formLabels[i],D.form[i]);});formSec.append(more);v.append(formSec);
  const shop=E('section','panel');shop.append(E('h2','','بيانات الورشة'));
  const site=mk(shop,'موقع الورشة',D.site),odo=mk(shop,'عداد الورشة (كم)',D.odo),oil=mk(shop,'كمية الزيت (لتر)',D.oil),filter=sel(shop,'فلتر زيت',D.filters,D.filter),oldOil=mk(shop,'كمية الزيت القديم المسحوب (لتر)',D.oldOil),sup=sel(shop,'مشرف الصيانة',[''].concat(D.supervisors),D.supervisor),tech=sel(shop,'اسم الفني',[''].concat(D.techs),D.tech),works=mk(shop,'الأعمال المنفذة',D.works),note=mk(shop,'ملاحظات الإداريات',D.note,null,true);
- v.append(shop);
+ v.append(shop);const extraP=E('section','panel');extraP.append(E('h2','','البنود والمطلوب للاستكمال'));extraP.append(E('p','','البنود المطلوبة: '+(D.reqItems||'—')));extraP.append(E('p','','المطلوب لاستكمال الصيانة: '+(D.need||'—')));v.append(extraP);
  const st=E('section','panel');st.append(E('h2','','المرحلة وتوقيتها'),E('p','tagline','غيّر المرحلة أو صحّح أي وقت. الترتيب لازم يكون من الأول للآخر.'));const status=sel(st,'الحالة',D.stages,D.status);[...status.options].forEach(o=>{o.textContent=statusLabel(o.value);});const times=D.times.map(t=>mk(st,t.label,t.value,'datetime-local'));v.append(st);
  const ln=E('section','panel');ln.append(E('h2','','بنود الصيانة'));const state=D.lines.map(l=>({cat:l.cat,place:l.place,source:l.source||'',text:l.text,index:l.index,audio:l.audio||null,remove:false,node:null}));
  const draw=s=>{const b=E('div','admin-line');s.node=b;const cat=sel(b,'التصنيف',D.cats,s.cat,x=>{s.cat=x;b.replaceWith(draw(s));});sel(b,'مكان التنفيذ',D.places,s.place,x=>{s.place=x;});
@@ -469,7 +475,7 @@ W.voiceSend=async(line)=>{
   const b64=await blobB64(v.blob);
   const res=await rpc('apiVoice',W.credential(ctx.role),ctx.job,ctx.index,{token:ctx.token,audio:{mime:v.mime,b64}});
   line.audio=res.audio;line.keepAudio=undefined;
-  const text=String(res.text||'').trim();
+  const text=String(res.text||'').trim();if(res.item&&!line.item){line.item=res.item;notice('اتعرف البند: '+res.item);}
   if(text){line.text=(line.text?line.text+' ':'')+text;const box=$('#transcript');if(box)box.value=line.text;}
   vPaint(line,'done',{text,note:text?'':'مقدرناش نحوّل الصوت لكلام — اكتب الوصف بإيدك.'});
  }catch(e){vPaint(line,'stopped',{note:'ما اترفعش. جرّب تاني.'});notice(e.message||'ما اترفعش. جرّب تاني.',true);}
@@ -630,15 +636,41 @@ W.open=j=>{if(busy)return;const u=W.credential(actingRole()), isTech=actingTech(
   else if(j.supervisor&&j.supervisor!==u.name){if(j.status!==REVIEW)return notice('الطلب شغال عليه حد تاني.',true);if(!confirm('الطلب ده في مراجعة '+j.supervisor+'. تاخده انت؟'))return;}
  }
  notice('');const fromReview=j.status===REVIEW;
- draft={j,fromReview,tech:isTech?u?.name:j.tech||'',step:j.status==='جديدة'?'start':j.status==='مستلمة'?'begin':fromReview?'lines':'odo',odo:fromReview?String(j.odo??''):'',oil:fromReview?String(j.oil??''):'',oldOil:fromReview?String(j.oldOil??''):'',filter:fromReview?j.filter:'',works:fromReview?String(j.works||'').split(' • ').filter(Boolean):[],lines:fromReview?(j.lines||[]).map(({audio,...l},i)=>({...l,...(audio?{keepAudio:i}:{})})):[],lineIndex:0,token:localToken()};render();window.scrollTo(0,0);};
+ draft={j,fromReview,tech:isTech?u?.name:j.tech||'',step:j.status==='جديدة'?'start':j.status==='مستلمة'?'begin':fromReview?'lines':'odo',odo:fromReview?String(j.odo??''):'',oil:fromReview?String(j.oil??''):'',oldOil:fromReview?String(j.oldOil??''):'',filter:fromReview?j.filter:'',works:fromReview?String(j.works||'').split(' • ').filter(Boolean):[],lines:fromReview?(j.lines||[]).map(({audio,...l},i)=>({...l,...(audio?{keepAudio:i}:{})})):(j.items?String(j.items).split(' • ').filter(Boolean).map(n=>({item:n,cat:'',text:'',place:isTech?'داخل الورشة':''})):[]),lineIndex:0,token:localToken()};render();window.scrollTo(0,0);};
 function techPicker(selected,change){const s=E('select','entry');s.setAttribute('aria-label','الفني اللي اشتغل');s.append(new Option('اختار الفني',''),...(data.techs||[]).map(t=>new Option(t,t)));s.value=selected||'';s.onchange=()=>change(s.value);return s;}
 W.newIntakeButton=()=>{const p=E('section','panel');p.append(B('طلب صيانة جديد','primary',()=>{draft={create:true,token:localToken()};render();window.scrollTo(0,0);},'plus'));return p;};
 W.createIntake=v=>{const p=E('section','panel wtitle'), d=draft; p.append(E('h2','','طلب صيانة جديد'));
-const input=(label,max,multi=false)=>{const l=E('label');l.append(E('span','',label));const f=E(multi?'textarea':'input','entry');f.maxLength=max;l.append(f);p.append(l);return f;};
-const car=input('كود العربية',35),model=input('الموديل (اختياري)',100),type=input('نوع الصيانة (اختياري)',100),desc=input('وصف الطلب (اختياري)',600);
-const submit=B('سجّل وافتح الطلب','primary',async()=>{if(busy)return;if(!car.value.trim()){notice('اكتب كود العربية.',true);car.focus();return;}busy=true;submit.disabled=true;const cred=W.credential(actingRole());try{const x=await rpc('apiCreate',cred,{token:d.token,car:car.value,model:model.value,type:type.value,desc:desc.value});data=await rpc('apiGet',cred);const j=data.jobs.find(j=>j.id===x.id);busy=false;draft=null;if(j&&tab!=='admin'){W.workshopAlerts?.acceptOwn?.(data);W.open(j);}else{render();notice('الطلب اتسجل. اضغط تحديث لو مش ظاهر.');}}catch(e){notice((e.message||'الحفظ ما اتأكدش')+'، جرّب تاني من نفس الشاشة.',true);}finally{busy=false;submit.disabled=false;}},'check');p.append(submit,B('إلغاء','secondary',()=>{if(!busy){draft=null;render();}},'back'));v.append(p);};
+ if(!d.items)d.items=[];if(d.need===undefined)d.need='';if(d.car===undefined)d.car='';if(d.desc===undefined)d.desc='';
+ const lab=t=>{const l=E('label');l.append(E('span','',t));return l;};
+ const carL=lab('كود العربية');const car=E('input','entry');car.maxLength=35;car.value=d.car||'';carL.append(car);p.append(carL);
+ const vehBox=E('div','vehcard');p.append(vehBox);
+ const paintVeh=()=>{vehBox.replaceChildren();if(!d.veh){vehBox.className='vehcard';vehBox.append(E('p','tagline','اكتب الكود، وبيانات العربية هتظهر لوحدها.'));return;}
+  if(d.veh.inList){vehBox.className='vehcard ok';vehBox.append(E('div','vehname',d.veh.label||''),E('p','tagline','الكود موجود في قائمة الورشة.'));}
+  else{vehBox.className='vehcard warn';vehBox.append(E('div','vehname','كود مش في القائمة'),E('p','tagline','ممكن تكمل الطلب عادي.'));const mi=E('input','entry');mi.placeholder='الموديل (اختياري)';mi.value=d.model||'';mi.oninput=()=>{d.model=mi.value;};vehBox.append(mi);}};
+ let vtimer=null;const look=()=>{clearTimeout(vtimer);vtimer=setTimeout(async()=>{const code=(car.value||'').trim();d.car=car.value;if(code.length<2){d.veh=null;paintVeh();return;}try{const r=await rpc('apiCar',W.credential(actingRole()),code);if((car.value||'').trim()!==code)return;d.veh=r;paintVeh();paintItems();}catch(_){d.veh=null;paintVeh();}},450);};
+ car.oninput=()=>{d.car=car.value;look();};
+ const typeL=lab('نوع أعمال الصيانة');const typeSel=E('select','entry');typeSel.append(new Option('اختار نوع العمل',''));refTypes().forEach(t=>typeSel.append(new Option(t,t)));typeSel.append(new Option('مش في القائمة','__free'));typeSel.value=d.type&&refTypes().indexOf(d.type)>=0?d.type:(d.type?'__free':'');typeL.append(typeSel);const typeFree=E('input','entry');typeFree.placeholder='اكتب نوع العمل';typeFree.value=d.typeFree||'';typeFree.hidden=typeSel.value!=='__free';typeL.append(typeFree);p.append(typeL);
+ typeSel.onchange=()=>{const v=typeSel.value;d.type=v==='__free'?'':v;typeFree.hidden=v!=='__free';};typeFree.oninput=()=>{d.typeFree=typeFree.value;};
+ const itemBox=E('div','itembox');p.append(itemBox);
+ const paintItems=()=>{itemBox.replaceChildren();
+  if(d.items.length){const chips=E('div','chips');d.items.forEach(n=>{const c=E('span','chip');c.append(E('span','',n));c.append(B('×','chipx',()=>{d.items=d.items.filter(y=>y!==n);paintItems();}));chips.append(c);});itemBox.append(chips);}
+  const own=(d.veh&&d.veh.inList&&d.veh.items)?d.veh.items.filter(n=>d.items.indexOf(n)<0):[];
+  if(own.length){itemBox.append(E('p','tagline','بنود العربية دي:'));const row=E('div','row');own.slice(0,4).forEach(n=>row.append(B(n,'secondary ownitem',()=>{d.items.push(n);paintItems();},'check')));itemBox.append(row);}
+  const sel=E('select','entry');sel.setAttribute('aria-label','اضف بند من القائمة');sel.append(new Option('اضف بند من قائمة الورشة',''));
+  const groups={};refItems().forEach(it=>{const w=it.w||'بنود تانية';if(!groups[w])groups[w]=[];groups[w].push(it.n);});
+  Object.keys(groups).forEach(w=>{const g=document.createElement('optgroup');g.label=w;groups[w].forEach(n=>g.append(new Option(n,n)));sel.append(g);});
+  sel.onchange=()=>{const n=sel.value;if(n&&d.items.indexOf(n)<0){d.items.push(n);paintItems();}};itemBox.append(sel);
+  const fl=E('input','entry');fl.placeholder='بند مش في القائمة';const add=B('اضف','secondary',()=>{const n=(fl.value||'').trim();if(!n)return;if(d.items.indexOf(n)<0)d.items.push(n);fl.value='';paintItems();},'plus');const fr=E('div','row');fr.append(fl,add);itemBox.append(fr);
+ };
+ const needL=lab('المطلوب لاستكمال الصيانة');const need=E('textarea','entry');need.maxLength=400;need.value=d.need||'';need.oninput=()=>{d.need=need.value;};needL.append(need);p.append(needL);
+ const descL=lab('وصف الطلب (اختياري)');const desc=E('textarea','entry');desc.maxLength=600;desc.value=d.desc||'';desc.oninput=()=>{d.desc=desc.value;};descL.append(desc);p.append(descL);
+ paintVeh();paintItems();
+ if(!refTypes().length&&!d.refTried){d.refTried=true;refGet().then(()=>{if(draft===d)render();}).catch(()=>{});}
+ if(d.car&&String(d.car).trim().length>=2)look();
+ const submit=B('سجّل وافتح الطلب','primary',async()=>{if(busy)return;if(!(car.value||'').trim()){notice('اكتب كود العربية.',true);car.focus();return;}const type=d.type||(d.typeFree||'').trim();if(!type){notice('اختار نوع أعمال الصيانة.',true);typeSel.focus();return;}busy=true;submit.disabled=true;const cred=W.credential(actingRole());const model=d.veh&&d.veh.inList?(d.veh.label||''):(d.model||'');try{const x=await rpc('apiCreate',cred,{token:d.token,car:car.value,model:model,type:type,desc:desc.value,need:need.value,items:d.items});data=await rpc('apiGet',cred);const j=data.jobs.find(j=>j.id===x.id);busy=false;draft=null;if(j&&tab!=='admin'){W.workshopAlerts?.acceptOwn?.(data);W.open(j);}else{render();notice('الطلب اتسجل. اضغط تحديث لو مش ظاهر.');}}catch(e){notice((e.message||'الحفظ ما اتأكدش')+'، جرّب تاني من نفس الشاشة.',true);}finally{busy=false;submit.disabled=false;}},'check');
+ p.append(submit,B('إلغاء','secondary',()=>{if(!busy){draft=null;render();}},'back'));v.append(p);};
 function move(s){if(rec||busy||W.voiceBusy?.())return;notice('');draft.step=s;render();window.scrollTo(0,0);}
-function job(v){const d=draft,j=d.j,p=E('section','panel wtitle');const h=E('div','carhead');const identity=E('div');identity.append(E('div','car',j.car),dateBadge(j));h.append(identity,B('رجوع','secondary',()=>{if(busy||rec||W.voiceBusy?.())return;if((d.odo||d.lines.length)&&!confirm('هتسيب البيانات اللي ما اتحفظتش؟'))return;draft=null;notice('');render();load();},'back'));p.append(h,E('div','tagline',[j.type,j.model,j.id].filter(Boolean).join(' • ')));if(j.photo)p.append(W.photoPanel(j,actingTech()));if(j.desc&&d.step==='start')p.append(E('h3','line-subheading','المشكلة اللي العميل كتبها'),E('p','desc-text',j.desc));const tline=E('details','stage-details');tline.append(E('summary','','مراحل الطلب وتوقيتها'),stageTrail(j));p.append(tline);v.append(p);
+function job(v){const d=draft,j=d.j,p=E('section','panel wtitle');const h=E('div','carhead');const identity=E('div');identity.append(E('div','car',j.car),dateBadge(j));h.append(identity,B('رجوع','secondary',()=>{if(busy||rec||W.voiceBusy?.())return;if((d.odo||d.lines.length)&&!confirm('هتسيب البيانات اللي ما اتحفظتش؟'))return;draft=null;notice('');render();load();},'back'));p.append(h,E('div','tagline',[j.type,j.model,j.id].filter(Boolean).join(' • ')));if(j.photo)p.append(W.photoPanel(j,actingTech()));if(j.items)p.append(E('p','tagline','البنود المطلوبة: '+j.items));if(j.need)p.append(E('p','tagline','المطلوب لاستكمال الصيانة: '+j.need));if(j.desc&&d.step==='start')p.append(E('h3','line-subheading','المشكلة اللي العميل كتبها'),E('p','desc-text',j.desc));const tline=E('details','stage-details');tline.append(E('summary','','مراحل الطلب وتوقيتها'),stageTrail(j));p.append(tline);v.append(p);
 const s=E('section','panel step-body');v.append(s);
 if(d.step==='start'){const role=actingRole(), u=W.credential(role);s.append(E('h2','','استلام الشغل'));if(role==='tech')s.append(E('p','','الفني: '+(u?.name||'')));else s.append(E('p','','اللي بيسجل: '+(u?.name||'')),E('h3','','اختار الفني'),techPicker(d.tech,x=>{d.tech=x;}));s.append(B('استلمت العربية','primary',async()=>{if(busy)return;if(!d.tech){notice('اختار الفني اللي هيشتغل.',true);return;}busy=true;try{const result=await rpc('apiStart',u,j.id,d.tech);j.start=result.at;j.status='مستلمة';j.tech=d.tech;if(role==='supervisor')j.supervisor=u?.name;busy=false;move('begin');}catch(e){if(String(e.message).includes('LOGIN_REQUIRED')){busy=false;W.promptSign(role,()=>render(),true);}else notice(e.message,true);}finally{busy=false;}},'check'));return;}
 
@@ -658,6 +690,10 @@ if(d.step==='lines'){
  },selected?'check':i?'car':'wrench');button.setAttribute('aria-pressed',String(selected));places.append(button);});if(!actingTech())s.append(places);
  if(!l.place){s.append(E('p','tagline','اختار المكان الأول عشان تكتب أو تسجل.'));if(d.lines.length>1)s.append(B('إلغاء البند الجديد','secondary',()=>{if(free()){d.lines.splice(d.lineIndex,1);d.lineIndex=Math.max(0,Math.min(d.lineIndex,d.lines.length-1));render();}},'back'));return;}
  const details=E('div','place-details');details.append(E('h3','place-header',l.place),E('p','tagline','اكتب أو سجّل الشغل اللي اتعمل هنا.'));
+ if(!refItems().length&&!d.refTried2){d.refTried2=true;refGet().then(()=>{if(draft===d)render();}).catch(()=>{});}
+ if(l.item)s.append(E('div','lineitem','البند: '+l.item));
+ const ipick=E('select','entry');ipick.setAttribute('aria-label','بند الصيانة من القائمة');ipick.append(new Option('بدون بند من القائمة',''));const ig={};refItems().forEach(it=>{const w=it.w||'بنود تانية';if(!ig[w])ig[w]=[];ig[w].push(it.n);});Object.keys(ig).forEach(w=>{const g=document.createElement('optgroup');g.label=w;ig[w].forEach(n=>g.append(new Option(n,n)));ipick.append(g);});ipick.value=l.item||'';ipick.onchange=()=>{if(!free())return;l.item=ipick.value;render();};s.append(ipick);
+ if(l.item&&!String(l.text||'').trim())s.append(B('البند اتعمل','primary',()=>{if(!free())return;l.text=l.item;render();},'check'));
  details.append(W.voiceRecorder(l));
  const f=E('textarea','entry');f.id='transcript';f.value=l.text;f.placeholder='وصف الشغل';f.setAttribute('aria-label','وصف الشغل في '+l.place);f.oninput=()=>{l.text=f.value;};details.append(f);if(Number.isInteger(l.keepAudio))details.append(W.voicePlay(d.j.id,l.keepAudio,'supervisor'));s.append(details);
  s.append(E('h3','line-subheading','صنف البند'));

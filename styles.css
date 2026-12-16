@@ -282,3 +282,15 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .list-count{font-size:13px;color:#415369;background:#eef3f9;border-radius:10px;padding:7px 10px;margin:6px 0}
 .admin-list button.secondary{margin-top:6px}
 .unlock .pin-blocked{margin:8px 0}
+
+.vehcard{margin:6px 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#f7fbff}
+.vehcard.ok{border-color:#1c7c4a;background:#f2fbf6}
+.vehcard.warn{border-color:#b3261e;background:#fff5f4}
+.vehname{font-size:19px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#e8f0fb;border:1px solid #cfe0f2;border-radius:999px;padding:6px 10px;font-size:16px;max-width:100%;overflow-wrap:anywhere}
+.chipx{background:transparent;border:0;color:#8a1c16;font-size:20px;font-weight:800;padding:0 6px;min-width:32px;min-height:32px}
+.itembox{margin:6px 0}
+.itembox select,.itembox input,select.entry{width:100%;max-width:100%;font-size:17px}
+.ownitem{font-size:16px;text-align:right}
+.lineitem{font-size:18px;font-weight:800;background:#eef5ff;border:1px solid #cfe0f2;border-radius:12px;padding:8px 10px;margin:6px 0;overflow-wrap:anywhere}
