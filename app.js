@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='33';
+var CLIENT_BUILD='34';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -76,10 +76,20 @@ const notice=(msg,err=false)=>{const n=$('#notice');n.hidden=!msg;n.className=er
 const DEVICE_LOCKED_TEXT='الجهاز ده مش مربوط بحسابك، اطلب من مكتب الصيانة يفكوا ربط الجهاز القديم من شاشة «الفريق» وبعدها ادخل هنا برقمك السري.';
 const errCode=(e,k)=>{if(!e)return false;if(e.code===k)return true;const m=String(e.message||'');if(k==='DEVICE_LOCKED')return m.indexOf('مش مربوط بحسابك')>=0;if(k==='PIN_SETUP')return m.indexOf('لازم تختار رقم سري')>=0||m.indexOf('مش مسموح')>=0;return false;};
 const IDLE_MS=1800000;
-let REF=null;
+let REF=null,refCheckAt=0,refChecking=false;
 function refStored(){try{const x=JSON.parse(localStorage.getItem('dw_ref')||'null');return x&&Array.isArray(x.types)&&Array.isArray(x.items)?x:null;}catch(_){return null;}}
 function refSave(x){try{localStorage.setItem('dw_ref',JSON.stringify(x));}catch(_){}}
-async function refGet(){if(REF&&refTypes().length)return REF;const c=refStored();if(c&&c.types&&c.types.length&&Date.now()-((c.at||0))<86400000){REF=c;return REF;}try{const r=await rpc('apiRef',W.credential(actingRole()));if(r&&Array.isArray(r.items)&&r.items.length){REF=Object.assign({},r,{at:Date.now()});refSave(REF);}else REF=c||{types:[],items:[]};}catch(_){REF=c||{types:[],items:[]};}return REF;}
+const refEmpty=x=>!x||!Array.isArray(x.items)||!x.items.length||!Array.isArray(x.types)||!x.types.length;
+function refTake(r,fromCheck){const next=Object.assign({},r,{at:Date.now(),v:String(r&&r.v==null?'':r.v)});const changed=!REF||String(REF.v||'')!==next.v||(REF.items||[]).length!==next.items.length;REF=next;refSave(next);if(changed&&fromCheck){try{if(draft)render();}catch(_){}}return REF;}
+function refCheck(){if(refChecking||Date.now()-refCheckAt<300000)return;refChecking=true;refCheckAt=Date.now();try{rpc('apiRef',W.credential(actingRole())).then(r=>{if(r&&Array.isArray(r.items)&&r.items.length)refTake(r,true);}).catch(()=>{}).finally(()=>{refChecking=false;});}catch(_){refChecking=false;}}
+async function refGet(){
+ const c=refStored();
+ if(REF&&!refEmpty(REF)){refCheck();return REF;}
+ if(c&&!refEmpty(c)&&Date.now()-((c.at||0))<86400000){REF=c;refCheck();return REF;}
+ try{const r=await rpc('apiRef',W.credential(actingRole()));if(r&&Array.isArray(r.items)&&r.items.length)return refTake(r,false);}catch(_){}
+ if(c&&!refEmpty(c)){REF=c;return REF;}
+ REF=REF||{types:[],items:[],v:''};return REF;
+}
 const refTypes=()=>((REF&&REF.types)||[]);
 const refItems=()=>((REF&&REF.items)||[]);
 const roleOfTab=k=>k==='board'?'supervisor':k;
@@ -754,7 +764,7 @@ W.createIntake=v=>{const p=E('section','panel wtitle'), d=draft; p.append(E('h2'
  let vtimer=null;const look=()=>{clearTimeout(vtimer);vtimer=setTimeout(async()=>{const code=(car.value||'').trim();d.car=car.value;if(code.length<2){d.veh=null;paintVeh();return;}try{const r=await rpc('apiCar',W.credential(actingRole()),code);if((car.value||'').trim()!==code)return;d.veh=r;paintVeh();paintItems();}catch(_){d.veh=null;paintVeh();}},450);};
  car.oninput=()=>{d.car=car.value;look();};
  const typeL=lab('نوع أعمال الصيانة');const typeSel=E('select','entry');typeSel.append(new Option('اختار نوع العمل',''));refTypes().forEach(t=>typeSel.append(new Option(t,t)));typeSel.append(new Option('مش في القائمة','__free'));typeSel.value=d.type&&refTypes().indexOf(d.type)>=0?d.type:(d.type?'__free':'');typeL.append(typeSel);const typeFree=E('input','entry');typeFree.placeholder='اكتب نوع العمل';typeFree.value=d.typeFree||'';typeFree.hidden=typeSel.value!=='__free';typeL.append(typeFree);p.append(typeL);
- typeSel.onchange=()=>{const v=typeSel.value;d.type=v==='__free'?'':v;typeFree.hidden=v!=='__free';};typeFree.oninput=()=>{d.typeFree=typeFree.value;};
+ typeSel.onchange=()=>{const v=typeSel.value;d.type=v==='__free'?'':v;typeFree.hidden=v!=='__free';if(v&&v!=='__free'){d.pickType=v;}else{d.pickType='';}paintItems();};typeFree.oninput=()=>{d.typeFree=typeFree.value;};
  const itemBox=E('div','itembox');p.append(itemBox);
  const paintItems=()=>{itemBox.replaceChildren();
   if(d.items.length){const chips=E('div','chips');d.items.forEach(n=>{const c=E('span','chip');c.append(E('span','',n));const qb=B('×'+((d.qty&&d.qty[n])||1),'chipq',()=>{d.qty=d.qty||{};const q=((d.qty[n]||1)+1);d.qty[n]=q>9?1:q;paintItems();});qb.setAttribute('aria-label','الكمية');c.append(qb);c.append(B('×','chipx',()=>{d.items=d.items.filter(y=>y!==n);paintItems();}));chips.append(c);});itemBox.append(chips);}
@@ -803,7 +813,7 @@ if(d.step==='work'){s.append(E('h2','','اختار الشغل اللي عملت�
 if(d.step==='lines'){
  if(!d.lines.length)d.lines.push({cat:'',text:'',place:actingTech()?'داخل الورشة':''});
  const l=d.lines[d.lineIndex]; const free=()=>!busy&&!rec&&!W.voiceBusy?.();
- if(d.lines.length>1){const picker=E('select','entry');picker.setAttribute('aria-label','اختار البند للمراجعة');d.lines.forEach((x,i)=>picker.append(new Option('بند '+(i+1)+' · '+(x.place||'اختار المكان'),i)));picker.value=d.lineIndex;picker.onchange=()=>{if(!free()){picker.value=d.lineIndex;return;}d.lineIndex=+picker.value;render();};s.append(picker);}if(d.fromReview)s.append(E('p','tagline','مراجعة شغل الفني: '+d.tech));s.append(E('p','tagline','بند '+(d.lineIndex+1)));if(!actingTech())s.append(E('h2','','الشغل اتعمل فين؟'));
+ if(d.lines.length>1){const picker=E('select','entry');picker.setAttribute('aria-label','اختار البند للمراجعة');d.lines.forEach((x,i)=>picker.append(new Option('بند '+(i+1)+' · '+(x.place||'اختار المكان'),i)));picker.value=d.lineIndex;picker.onchange=()=>{if(!free()){picker.value=d.lineIndex;return;}d.lineIndex=+picker.value;d.lineQ='';d.lineType=undefined;render();};s.append(picker);}if(d.fromReview)s.append(E('p','tagline','مراجعة شغل الفني: '+d.tech));s.append(E('p','tagline','بند '+(d.lineIndex+1)));if(!actingTech())s.append(E('h2','','الشغل اتعمل فين؟'));
  const places=E('div','row place-choices');places.setAttribute('role','group');places.setAttribute('aria-label','مكان العمل');
  data.places.forEach((x,i)=>{const selected=l.place===x;const button=B(x,'secondary place-button '+(selected?'current':''),()=>{
    if(!free()||l.place===x)return;if((l.text||l.audio)&&!confirm('تنقل وصف البند وتسجيله للمكان التاني؟'))return;
@@ -813,7 +823,25 @@ if(d.step==='lines'){
  const details=E('div','place-details');details.append(E('h3','place-header',l.place),E('p','tagline','اكتب أو سجّل الشغل اللي اتعمل هنا.'));
  if(!refItems().length&&!d.refTried2){d.refTried2=true;refGet().then(()=>{if(draft===d)render();}).catch(()=>{});}
  if(l.item)s.append(E('div','lineitem','البند: '+l.item));
- const ipick=E('select','entry');ipick.setAttribute('aria-label','بند الصيانة من القائمة');ipick.append(new Option('بدون بند من القائمة',''));const ig={};refItems().forEach(it=>{const w=it.w||'بنود تانية';if(!ig[w])ig[w]=[];ig[w].push(it.n);});Object.keys(ig).forEach(w=>{const g=document.createElement('optgroup');g.label=w;ig[w].forEach(n=>g.append(new Option(n,n)));ipick.append(g);});ipick.value=l.item||'';ipick.onchange=()=>{if(!free())return;l.item=ipick.value;render();};s.append(ipick);
+ const wOf={};refItems().forEach(it=>{if(it&&it.n&&!wOf[it.n])wOf[it.n]=it.w||'';});
+ const lineType=()=>{if(d.lineType!=null)return d.lineType;if(l.item&&wOf[l.item])return wOf[l.item];return refTypes().indexOf(j.type)>=0?j.type:'';};
+ const pt=lineType();
+ const tWrap=E('div','line-pick');s.append(tWrap);
+ const tChips=E('div','pick-types');tChips.setAttribute('role','group');tChips.setAttribute('aria-label','نوع أعمال الصيانة للبند');
+ const allC=B(pt?'كل الأنواع':'كل البنود ('+refItems().length+')','pick-chip'+(pt?'':' on'),()=>{if(!free())return;d.lineType='';render();});
+ allC.setAttribute('aria-pressed',String(!pt));tChips.append(allC);
+ refTypes().forEach(t=>{const c=B(t+' ('+refItems().filter(it=>it.w===t).length+')','pick-chip'+(pt===t?' on':''),()=>{if(!free())return;d.lineType=d.lineType===t?'':t;render();});c.setAttribute('aria-pressed',String(pt===t));tChips.append(c);});
+ const ql=E('input','entry line-search');ql.type='search';ql.placeholder='دوّر على البند';ql.value=d.lineQ||'';ql.setAttribute('aria-label','بحث في بنود الصيانة');
+ const normB=t=>String(t==null?'':t).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+ const listSel=E('select','entry');listSel.setAttribute('aria-label','بند الصيانة من القائمة');
+ const fillSel=()=>{const q=normB(d.lineQ||'');listSel.replaceChildren();listSel.append(new Option(pt?('اختار بند من '+pt):'بدون بند من القائمة',''));
+  const ig={};refItems().forEach(it=>{if(pt&&it.w!==pt)return;if(q&&normB(it.n).indexOf(q)<0&&normB(it.w).indexOf(q)<0)return;const w=it.w||'بنود تانية';(ig[w]=ig[w]||[]).push(it.n);});
+  Object.keys(ig).forEach(w=>{const g=document.createElement('optgroup');g.label=w;ig[w].forEach(n=>g.append(new Option(n,n)));listSel.append(g);});
+  listSel.value=l.item||'';};
+ ql.oninput=()=>{d.lineQ=ql.value;fillSel();};
+ listSel.onchange=()=>{if(!free())return;l.item=listSel.value;d.lineQ='';render();};
+ fillSel();tWrap.append(tChips,ql,listSel);
+ if(pt&&!refItems().some(it=>it.w===pt))tWrap.append(E('p','tagline','مفيش بنود تحت النوع «'+pt+'» في القائمة. اضغط «كل الأنواع» أو اكتب البند تحت.'));
  if(l.item&&!String(l.text||'').trim())s.append(B('البند اتعمل','primary',()=>{if(!free())return;l.text=l.item;render();},'check'));
  details.append(W.voiceRecorder(l));
  const f=E('textarea','entry');f.id='transcript';f.value=l.text;f.placeholder='وصف الشغل';f.setAttribute('aria-label','وصف الشغل في '+l.place);f.oninput=()=>{l.text=f.value;};details.append(f);if(Number.isInteger(l.keepAudio))details.append(W.voicePlay(d.j.id,l.keepAudio,'supervisor'));s.append(details);
