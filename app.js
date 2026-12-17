@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='27';
+var CLIENT_BUILD='28';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -86,7 +86,7 @@ const roleOfTab=k=>k==='board'?'supervisor':k;
 const seenKey=r=>'dar-workshop-'+window.STORAGE_SCOPE+'-seen-'+r;
 const touchRole=r=>{try{localStorage.setItem(seenKey(r),String(Date.now()));}catch(_){}};
 function needsUnlock(k){if(data&&data.admin)return false;const r=roleOfTab(k),c=W.credential(r);if(!c)return false;if(draft)return false;let seen=0;try{seen=Number(localStorage.getItem(seenKey(r))||0);}catch(_){seen=0;}if(!seen){touchRole(r);return false;}return Date.now()-seen>IDLE_MS;}
-let data, tab=window.START, draft=null, busy=false, loading=false, adminDirty=false, reportDate='', reportSite='', queueDate='', adminStage='', adminLimit=200;
+let data, tab=window.START, adminSession=false, draft=null, busy=false, loading=false, adminDirty=false, reportDate='', reportSite='', queueDate='', adminStage='', adminLimit=200;
 let team=null, teamErr='';
 const datefmt=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'});
 const day=ms=>{if(!ms)return '';const p=Object.fromEntries(datefmt.formatToParts(ms).map(x=>[x.type,x.value]));return [p.year,p.month,p.day].join('-');};
@@ -95,8 +95,8 @@ const dateBadge=j=>{const d=E('span','request-date','تاريخ الطلب: ');c
 const time=ms=>ms?new Intl.DateTimeFormat('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',dateStyle:undefined}).format(ms):'غير مسجل';
 const statusLabel=s=>s==='مرفوعة للإداريات'?'مرفوعة لمكتب الصيانة':s;
 function statusClass(s){return s==='جديدة'?'new':['مستلمة','شغالة','مراجعة المشرف'].includes(s)?'work':s==='مرفوعة للإداريات'?'done':'closed';}
-const screenCred=()=>W.credential((data&&data.admin)?'admin':tab==='board'?'supervisor':tab);
-async function load(silent=false){if(loading||busy||draft||silent&&(adminDirty||tab==='admin'))return;loading=true;try{if($('#view .pin-panel'))return;const cred=screenCred();if(!cred&&!window.demo){W.loginPage();return;}const requested=tab,next=await rpc('apiGet',cred);if(tab!==requested){setTimeout(()=>load(),0);return;}data=next;render();W.workshopAlerts?.observe(next);notice('');}catch(e){if(errCode(e,'DEVICE_LOCKED')){W.deviceBlocked(()=>load());return;}if(String(e.message).includes('LOGIN_REQUIRED')){W.loginPage(true);return;}notice(e.message||'التحديث ما تمش. جرّب تاني.',true);}finally{loading=false;}}
+const screenCred=()=>W.credential(((data&&data.admin)||adminSession)?'admin':tab==='board'?'supervisor':tab);
+async function load(silent=false){if(loading||busy||draft||silent&&(adminDirty||tab==='admin'))return;loading=true;try{if($('#view .pin-panel'))return;const cred=screenCred();if(!cred&&!window.demo){W.loginPage();return;}const requested=tab,next=await rpc('apiGet',cred);if(tab!==requested){setTimeout(()=>load(),0);return;}data=next;adminSession=!!next.admin;render();W.workshopAlerts?.observe(next);notice('');}catch(e){if(errCode(e,'DEVICE_LOCKED')){W.deviceBlocked(()=>load());return;}if(String(e.message).includes('LOGIN_REQUIRED')){W.loginPage(true);return;}notice(e.message||'التحديث ما تمش. جرّب تاني.',true);}finally{loading=false;}}
 function roleCan(k){const r=data&&data.role,adm=!!(data&&data.admin);if(k==='admin')return adm;if(k==='board')return adm||r==='supervisor';if(k==='tech')return SHOW_TECH_LOGIN&&(adm||r==='supervisor'||r==='tech');return false;}
 function render(){if(!data)return;if(!roleCan(tab))tab=data.role==='tech'?'tech':'board';W.header(({board:'لوحة المشرف',tech:'شاشة الفني',admin:'مكتب الصيانة'})[tab]||'ورشة الصيانة',data.meta.site);const v=$('#view'), nav=$('#tabbar');v.replaceChildren();nav.replaceChildren();if(data.admin&&tab!=='admin'){const who={board:'المشرف',tech:'الفني'}[tab]||'';const strip=E('div','office-strip');strip.append(E('span','office-strip-text','أنت داخل شاشة '+who+' بحساب مكتب الصيانة'),B('رجوع لمكتب الصيانة','secondary office-back',()=>{tab='admin';data=null;$('#view').replaceChildren();load();},'back'));v.append(strip);}nav.hidden=!!draft;
 [['board','المشرف','grid'],['tech','الفني','helmet'],['admin','مكتب الصيانة','clip']].filter(([k])=>roleCan(k)).forEach(([k,t,i])=>nav.append(B(t,tab===k?'on':'',()=>{if(k!==tab&&adminDirty&&!confirm('هتسيب التعديلات من غير حفظ؟'))return;adminDirty=false;const go=()=>{tab=k;if(window.demo){render();return;}data=null;$('#view').replaceChildren();load();};if(k!==tab&&needsUnlock(k))return W.unlock(k,go);go();},i)));
@@ -247,7 +247,7 @@ const draw=()=>{box.replaceChildren();status.className='tagline';
    if(setup&&pin.value.trim()!==pin2.value.trim()){status.textContent='الرقمين مش زي بعض. اكتبهم تاني.';status.className='error';pin.value=pin2.value='';pin.focus();return;}
    if(!pin.value.trim()){status.textContent=setup?'اختار رقمك السري.':'اكتب رقمك السري.';status.className='error';return;}
    busy=true;submit.disabled=true;
-   try{const r=await rpc('apiSign',role,number,setup?'':pin.value,device,setup?pin.value:'');store(role,r);touchRole(role);panel.remove();notice('أهلاً '+r.name+' ✓');next();}
+   try{const r=await rpc('apiSign',role,number,setup?'':pin.value,device,setup?pin.value:'');store(role,r);touchRole(role);adminSession=(role==='admin');panel.remove();notice('أهلاً '+r.name+' ✓');next();}
    catch(e){
     if(errCode(e,'DEVICE_LOCKED')){stage='blocked';draw();return;}
     if(errCode(e,'PIN_SETUP')&&!setup){stage='newpin';draw();return;}
@@ -280,7 +280,7 @@ W.unlock=(k,next)=>{
  const ok=B('دخول','primary',async()=>{
   if(!pin.value.trim()){status.textContent='اكتب رقمك السري.';status.className='error';return;}
   ok.disabled=true;
-  try{const r=await rpc('apiSign',role,c.number,pin.value,c.device||'');store(role,r);touchRole(role);panel.remove();notice('');next();}
+  try{const r=await rpc('apiSign',role,c.number,pin.value,c.device||'');store(role,r);touchRole(role);adminSession=(role==='admin');panel.remove();notice('');next();}
   catch(e){ok.disabled=false;if(errCode(e,'DEVICE_LOCKED')){panel.remove();W.deviceBlocked(next);return;}status.textContent=e.message||'الدخول ما تمش';status.className='error';pin.value='';}
  },'key');
  pin.onkeydown=e=>{if(e.key==='Enter')ok.click();};
@@ -324,7 +324,7 @@ W.accountSheet=()=>{
   if(!confirm('تسجيل الخروج؟ هترجع تختار مين هيفتح الشاشة.'))return;
   const live=W.credential(role);
   try{await rpc('apiSignOut',live);}catch(_){}
-  store(role,{role:live.role,number:live.number,name:live.name,device:live.device||''});
+  store(role,{role:live.role,number:live.number,name:live.name,device:live.device||''});adminSession=false;
   back.remove();draft=null;data=null;tab='board';W.loginPage();
  },'back');out.id='sign-out';
  body.append(B('تغيير الرقم السري','primary',openPin,'key'),B('تحديث البيانات','secondary',()=>{back.remove();if(W.refresh)W.refresh();},'grid'),out);
