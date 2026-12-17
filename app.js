@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='31';
+var CLIENT_BUILD='32';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -118,7 +118,7 @@ function printDaily(jobs){
  const root=$('#daily-print');root.replaceChildren();
  const head=E('header','print-heading');const info=E('div');info.append(E('h1','','بيان عمل الورشة اليومي'),E('p','','الموقع: '+reportSite+' | تاريخ الانتهاء: '+prettyDate(reportDate)));head.append(W.logo('report-seal'),info);root.append(head,W.logoRow());
  if(!jobs.length)root.append(E('p','','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
- jobs.forEach(j=>adminJob(root,j,false));
+ else root.append(W.reportTable(jobs));
  const images=Array.from(root.querySelectorAll('img'));
  Promise.all(images.map(img=>img.decode?img.decode().catch(()=>{}):Promise.resolve())).then(()=>window.print());
 }
@@ -391,7 +391,7 @@ function paint(keep){
  queue.querySelectorAll('.date-group').forEach(n=>n.remove());let previous=title,group=null;
  jobs.forEach(j=>{const d=day(j.done);if(queueDate&&d!==queueDate){const c=existing.get(j.id);if(c)c.hidden=true;return;}if(group!==d){group=d;const heading=E('h3','date-group','تاريخ الانتهاء: '+prettyDate(d));previous.after(heading);previous=heading;}let card=existing.get(j.id);const sig=JSON.stringify(j);if(!card||(!card.dataset.edited&&card.dataset.sig!==sig)||!keep){card?.remove();card=adminJob(queue,j,true);card.dataset.job=j.id;card.dataset.sig=sig;card.querySelector('h2').after(E('span','arrived-badge','وصل من الورشة'));}card.hidden=false;if(previous.nextSibling!==card)previous.after(card);previous=card;});
  for(const [id,n] of existing)if(!wanted.has(id)&&n.dataset.edited){n.querySelectorAll('button').forEach(b=>b.disabled=true);if(!n.querySelector('.external-change'))n.prepend(E('p','error external-change','الطلب اتقفل من شاشة تانية. انسخ أي ملاحظات تحتاجها قبل التحديث.'));}
- report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: '+reportJobs().length));reportJobs().forEach(j=>adminJob(report,j,false));
+ const rj=reportJobs();report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: '+rj.length+' طلب · '+W.reportRows(rj).length+' بند'));if(rj.length)report.append(W.reportTable(rj));else report.append(E('p','tagline','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
 }
 W.alertView={mount(q,r){queue=q;report=r;const ids=new Set(waiting().map(j=>j.id));const added=known&&[...ids].some(id=>!known.has(id));known=ids;lastFull=Date.now();paint(true);if(added&&!mute)chime();},reset(){known=null;queue=null;report=null;}};
 async function check(){if(!canPoll()||checking)return;checking=true;const active=queue;
@@ -440,6 +440,47 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>
 function crc(b){let c=0xffffffff;for(const n of b)c=(c>>>8)^crcTable[(c^n)&255];return (c^0xffffffff)>>>0;}
 function zip(entries){let off=0,centralSize=0;const chunks=[],central=[];const make=n=>new Uint8Array(n);const u16=(b,o,v)=>new DataView(b.buffer).setUint16(o,v,true),u32=(b,o,v)=>new DataView(b.buffer).setUint32(o,v,true);for(const [path,raw] of Object.entries(entries)){const name=bytes(path),b=bytes(raw),sum=crc(b),h=make(30),c=make(46);u32(h,0,0x04034b50);u16(h,4,20);u16(h,12,33);u32(h,14,sum);u32(h,18,b.length);u32(h,22,b.length);u16(h,26,name.length);chunks.push(h,name,b);u32(c,0,0x02014b50);u16(c,4,20);u16(c,6,20);u16(c,14,33);u32(c,16,sum);u32(c,20,b.length);u32(c,24,b.length);u16(c,28,name.length);u32(c,42,off);central.push(c,name);centralSize+=c.length+name.length;off+=h.length+name.length+b.length;}
 const end=make(22),count=central.length/2;u32(end,0,0x06054b50);u16(end,8,count);u16(end,10,count);u32(end,12,centralSize);u32(end,16,off);return new Blob([...chunks,...central,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});}
+const repStatus=v=>(typeof statusLabel==='function'?statusLabel(v):String(v==null?'':v));
+const repPlace=p=>{const s=String(p==null?'':p).trim();return s==='داخل الورشة'?'داخليه':s==='ورشة خارجية'?'خارجه':(s==='توكيل'||s==='تامين')?s:'';};
+const repClock=v=>(v==null||v==='')?'':(typeof time==='function'?time(v):'');
+/* صفوف التقرير: سطر لكل بند، بنفس أعمدة وترتيب تبويب «التقرير» في الشيت. */
+W.reportRows=(jobs)=>{
+ const partsCat=String((data&&data.cats&&data.cats[0])||'قطع غيار');
+ const workOf={};try{refItems().forEach(x=>{if(x&&x.n&&!workOf[x.n])workOf[x.n]=x.w||'';});}catch(_){}
+ const out=[];
+ (jobs||[]).forEach(j=>{
+  const lines=(j&&j.lines)||[];
+  const note=lines.map(l=>String((l&&l.text)||'').trim()).filter(Boolean).join('\n');
+  const base=[String(j.id==null?'':j.id),String(j.requestDate||(typeof day==='function'?day(j.requested):'')||''),String(j.model||''),String(j.cat||''),String(j.car||''),String(j.odo==null?'':j.odo),'','','','',String(j.tech||''),String(j.supervisor||''),String(j.site||''),j.start||'',j.done||'',String(j.duration==null?'':j.duration),repStatus(j.status),'',note];
+  if(lines.length){lines.forEach(l=>{const nm=String((l&&(l.item||l.text))||'').trim();const cat=String((l&&l.cat)||'').trim();const q=Number(l&&l.q);const r=base.slice();r[6]=nm;r[7]=cat===partsCat?nm:'';r[8]=q>0?q:'';r[9]=workOf[nm]||String(j.type||'');r[17]=repPlace(l&&l.place);out.push(r);});}
+  else{const r=base.slice();r[9]=String(j.type||'');out.push(r);}
+ });
+ return out;
+};
+/* نفس الصفوف كجدول على الشاشة وفي الطباعة. */
+W.reportTable=(jobs)=>{
+ const rows=W.reportRows(jobs);
+ const block=E('div','rep-block'),box=E('div','rep-scroll'),t=E('table','rep-table');
+ const thead=E('thead'),hr=E('tr');
+ hdr.forEach((h,i)=>{const th=E('th',i===0?'rep-stick':'',h);th.setAttribute('scope','col');hr.append(th);});
+ thead.append(hr);t.append(thead);
+ const tb=E('tbody');let lastId=null;
+ rows.forEach(cells=>{
+  const tr=E('tr');const id=String(cells[0]==null?'':cells[0]);
+  if(id!==lastId){tr.className='rep-first';lastId=id;}
+  cells.forEach((v,i)=>{
+   let txt;
+   if(i===1)txt=v?prettyDate(String(v)):'';
+   else if(i===13||i===14)txt=repClock(v);
+   else txt=String(v==null?'':v);
+   tr.append(E('td',i===0?'rep-stick':'',txt));
+  });
+  tb.append(tr);
+ });
+ t.append(tb);box.append(t);
+ block.append(box,E('p','rep-hint','الجدول ١٩ عمود — اسحب لليسار تشوف باقي الأعمدة.'));
+ return block;
+};
 function build(jobs,site,date){
  const pics=[W.logo(''),...W.logoRow().querySelectorAll('img')];
  const files={};pics.forEach((p,i)=>{const s=p.src.split(',')[1];if(!s)throw Error('missing asset');files[`xl/media/logo${i+1}.png`]=Uint8Array.from(atob(s),c=>c.charCodeAt(0));});
@@ -452,15 +493,7 @@ function build(jobs,site,date){
  const cell=(r,i,v,style=0)=>typeof v==='number'&&Number.isFinite(v)?`<c r="${col(i)}${r}" s="${style}"><v>${v}</v></c>`:`<c r="${col(i)}${r}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${esc(v)}</t></is></c>`;
  const row=(r,a,styles={},h=0)=>`<row r="${r}"${h?' ht="'+h+'" customHeight="1"':''}>${a.map((v,i)=>cell(r,i,v,styles[i])).join('')}</row>`;
   let rn=5;
- const dataRows=jobs.flatMap((j)=>{const partsCat=(data&&data.cats&&data.cats[0])||'قطع غيار';const PL={'داخل الورشة':'داخليه','ورشة خارجية':'خارجه','توكيل':'توكيل','تامين':'تامين'};
-  const byItem={};try{refItems().forEach(x=>{if(x&&x.n&&!byItem[x.n])byItem[x.n]=x.w||'';});}catch(_){}
-  const lines=j.lines||[];const note=lines.map(l=>String(l.text||'').trim()).filter(Boolean).join('\n');
-  const base=[String(j.id||''),serialDate(j.requestDate||day(j.requested)),String(j.model||''),String(j.cat||''),String(j.car||''),String(j.odo==null?'':j.odo),'','','','',String(j.tech||''),String(j.supervisor||''),String(j.site||''),serialTime(j.start),serialTime(j.done),String(j.duration==null?'':j.duration),(typeof statusLabel==='function'?statusLabel(j.status):j.status),'',note];
-  const mk=(line)=>{const nm=String((line&&(line.item||line.text))||'').trim();const cat=String((line&&line.cat)||'').trim();const q=Number(line&&line.q);const r=base.slice();
-   r[6]=nm;r[7]=cat===partsCat?nm:'';r[8]=q>0?q:'';r[9]=byItem[nm]||String(j.type||'');r[17]=PL[String((line&&line.place)||'').trim()]||'';return r;};
-  const rows=lines.length?lines.map(mk):[Object.assign(base.slice(),{9:String(j.type||'')})];
-  return rows.map(r=>{const out=row(rn,r,{1:2,13:3,14:3},Math.min(409,Math.max(20,Math.max(note.split('\n').length,1)*17)));rn++;return out;});
- }).join('');
+ const dataRows=W.reportRows(jobs).map(cells=>{const out=row(rn,cells.map((v,i)=>i===1?serialDate(String(v==null?'':v)):(i===13||i===14)?serialTime(v):v),{1:2,13:3,14:3},Math.min(409,Math.max(20,Math.max(String(cells[18]||'').split('\n').length,1)*17)));rn++;return out;}).join('');
 files['xl/worksheets/sheet1.xml']=xml(`<worksheet xmlns="${SS}" xmlns:r="${REL}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${row(1,[],{},47)}${row(2,['بيان عمل الورشة اليومي'],{0:4},27)}${row(3,['الموقع: '+site,'', 'تاريخ الانتهاء',serialDate(date)],{3:2},21)}${row(4,hdr,Object.fromEntries(hdr.map((_,i)=>[i,1])),34)}${dataRows}</sheetData><autoFilter ref="A4:S${Math.max(4,rn-1)}"/><mergeCells count="2"><mergeCell ref="A2:S2"/><mergeCell ref="A3:B3"/></mergeCells><pageMargins left="0.28" right="0.28" top="0.35" bottom="0.35" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`);
  return zip(files);
 }
