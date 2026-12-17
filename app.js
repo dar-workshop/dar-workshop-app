@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='34';
+var CLIENT_BUILD='35';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -750,7 +750,7 @@ W.open=j=>{if(busy)return;const u=W.credential(actingRole()), isTech=actingTech(
   else if(j.supervisor&&j.supervisor!==u.name){if(j.status!==REVIEW)return notice('الطلب شغال عليه حد تاني.',true);if(!confirm('الطلب ده في مراجعة '+j.supervisor+'. تاخده انت؟'))return;}
  }
  notice('');const fromReview=j.status===REVIEW;
- draft={j,fromReview,tech:isTech?u?.name:(j.tech||((data&&data.admin)?'مكتب الصيانة':'')),step:j.status==='جديدة'?'start':j.status==='مستلمة'?'begin':fromReview?'lines':'odo',odo:fromReview?String(j.odo??''):'',oil:fromReview?String(j.oil??''):'',oldOil:fromReview?String(j.oldOil??''):'',filters:fromReview?String(j.filter||'').split(' • ').filter(Boolean):[],works:fromReview?String(j.works||'').split(' • ').filter(Boolean):[],lines:fromReview?(j.lines||[]).map(({audio,...l},i)=>({...l,...(audio?{keepAudio:i}:{})})):(j.items?String(j.items).split(' • ').filter(Boolean).map(n=>({item:n,cat:'',text:'',place:isTech?'داخل الورشة':'',q:(d0.qty&&d0.qty[n])||1})):[]),lineIndex:0,token:localToken()};render();window.scrollTo(0,0);};
+ draft={j,fromReview,tech:isTech?u?.name:(j.tech||((data&&data.admin)?'مكتب الصيانة':'')),step:j.status==='جديدة'?'start':j.status==='مستلمة'?'begin':fromReview?'lines':'odo',odo:fromReview?String(j.odo??''):'',oil:fromReview?String(j.oil??''):'',oldOil:fromReview?String(j.oldOil??''):'',filters:fromReview?String(j.filter||'').split(' • ').filter(Boolean):[],works:fromReview?String(j.works||'').split(' • ').filter(Boolean):[],lines:fromReview?(j.lines||[]).map(({audio,...l},i)=>({...l,...(audio?{keepAudio:i}:{})})):(j.items?String(j.items).split(' • ').filter(Boolean).map(n=>({item:n,cat:'',text:'',place:isTech?'داخل الورشة':'',q:1})):[]),lineIndex:0,token:localToken()};render();window.scrollTo(0,0);};
 function techPicker(selected,change){const s=E('select','entry');s.setAttribute('aria-label','الفني اللي اشتغل');s.append(new Option('اختار الفني',''),...(data.techs||[]).map(t=>new Option(t,t)));s.value=selected||'';s.onchange=()=>change(s.value);return s;}
 W.newIntakeButton=()=>{const p=E('section','panel');p.append(B('طلب صيانة جديد','primary',()=>{draft={create:true,token:localToken()};render();window.scrollTo(0,0);},'plus'));return p;};
 W.createIntake=v=>{const p=E('section','panel wtitle'), d=draft; p.append(E('h2','','طلب صيانة جديد'));
