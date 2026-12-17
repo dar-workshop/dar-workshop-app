@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='32';
+var CLIENT_BUILD='33';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -391,7 +391,7 @@ function paint(keep){
  queue.querySelectorAll('.date-group').forEach(n=>n.remove());let previous=title,group=null;
  jobs.forEach(j=>{const d=day(j.done);if(queueDate&&d!==queueDate){const c=existing.get(j.id);if(c)c.hidden=true;return;}if(group!==d){group=d;const heading=E('h3','date-group','تاريخ الانتهاء: '+prettyDate(d));previous.after(heading);previous=heading;}let card=existing.get(j.id);const sig=JSON.stringify(j);if(!card||(!card.dataset.edited&&card.dataset.sig!==sig)||!keep){card?.remove();card=adminJob(queue,j,true);card.dataset.job=j.id;card.dataset.sig=sig;card.querySelector('h2').after(E('span','arrived-badge','وصل من الورشة'));}card.hidden=false;if(previous.nextSibling!==card)previous.after(card);previous=card;});
  for(const [id,n] of existing)if(!wanted.has(id)&&n.dataset.edited){n.querySelectorAll('button').forEach(b=>b.disabled=true);if(!n.querySelector('.external-change'))n.prepend(E('p','error external-change','الطلب اتقفل من شاشة تانية. انسخ أي ملاحظات تحتاجها قبل التحديث.'));}
- const rj=reportJobs();report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: '+rj.length+' طلب · '+W.reportRows(rj).length+' بند'));if(rj.length)report.append(W.reportTable(rj));else report.append(E('p','tagline','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
+ const rj=reportJobs();report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: عدد الطلبات '+rj.length+' · عدد البنود '+W.reportRows(rj).length));if(rj.length)report.append(W.reportTable(rj));else report.append(E('p','tagline','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
 }
 W.alertView={mount(q,r){queue=q;report=r;const ids=new Set(waiting().map(j=>j.id));const added=known&&[...ids].some(id=>!known.has(id));known=ids;lastFull=Date.now();paint(true);if(added&&!mute)chime();},reset(){known=null;queue=null;report=null;}};
 async function check(){if(!canPoll()||checking)return;checking=true;const active=queue;
