@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='29';
+var CLIENT_BUILD='30';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -332,7 +332,42 @@ W.accountSheet=()=>{
  back.onclick=e=>{if(e.target===back)back.remove();};
  if(W.accountPaint)W.accountPaint();
 };
-W.loginPage=(again=false)=>{if(tab==='tech'&&!SHOW_TECH_LOGIN){tab='board';notice('الدخول للفنيين متوقف مؤقتًا. الشغل بيمشي من المشرف.');}if(tab==='admin')return W.promptSign('admin',()=>{load();},again);if(tab==='tech')return W.promptSign('tech',()=>{load();},again);if(again&&tab==='board')return W.promptSign('supervisor',()=>load(),true);const p=E('section','panel wtitle');p.append(E('h2','','ورشة الصيانة'),E('p','tagline','اختار مين هيفتح الشاشة.'));for(const [k,v] of Object.entries(names))if(k!=='tech'||SHOW_TECH_LOGIN)p.append(B(v,'primary',()=>{tab=k==='admin'?'admin':k==='tech'?'tech':'board';W.promptSign(k,()=>load(),again);},k==='admin'?'clip':'helmet'));W.header('ورشة الصيانة');p.append(E('p','tagline','إصدار التطبيق '+CLIENT_BUILD));$('#view').replaceChildren(W.brandedCard(p));$('#tabbar').hidden=true;};
+
+/* ---- تحميل التطبيق على الشاشة الرئيسية ---- */
+const INSTALL_KEY='install';
+const installKey=()=>'dar-workshop-'+window.STORAGE_SCOPE+'-'+INSTALL_KEY;
+const installStandalone=()=>{try{if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)return true;}catch(_){}return navigator.standalone===true;};
+const installIOS=()=>{const ua=String(navigator.userAgent||'');if(/iPad|iPhone|iPod/.test(ua))return true;return navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;};
+const installEvt=()=>window.__darInstall||null;
+const installMark=()=>{try{store(INSTALL_KEY,{v:1,at:Date.now()});}catch(_){}};
+function installPaint(){
+ const box=document.getElementById('install-box');if(!box)return;
+ box.replaceChildren();
+ if(installStandalone()){installMark();return;}
+ const savedFlag=saved(INSTALL_KEY);
+ if(savedFlag&&savedFlag.v===1){try{localStorage.removeItem(installKey());}catch(_){}}
+ const ev=installEvt();
+ if(ev){
+  const b=B('تحميل التطبيق','secondary install-btn',async()=>{
+   const live=installEvt();
+   if(!live){box.replaceChildren(E('p','tagline install-hint','افتح قائمة المتصفح ← تثبيت التطبيق'));return;}
+   window.__darInstall=null;b.disabled=true;
+   try{live.prompt();}catch(_){}
+   let outcome='';
+   try{const r=await live.userChoice;outcome=String(r&&r.outcome||'');}catch(_){}
+   if(outcome==='accepted'){installMark();box.replaceChildren();return;}
+   b.disabled=false;
+   box.replaceChildren(E('p','tagline install-hint','التثبيت اتلغى. تقدر تجربه تاني في أي وقت.'),b);
+  },'download');
+  b.id='install-btn';
+  box.append(b);
+  return;
+ }
+ if(installIOS()){box.append(E('p','tagline install-hint','من قائمة المشاركة ← إضافة إلى الشاشة الرئيسية'));return;}
+}
+window.addEventListener('dar-install',()=>{try{installPaint();}catch(_){}});
+window.addEventListener('appinstalled',()=>{try{installMark();installPaint();}catch(_){}});
+W.loginPage=(again=false)=>{if(tab==='tech'&&!SHOW_TECH_LOGIN){tab='board';notice('الدخول للفنيين متوقف مؤقتًا. الشغل بيمشي من المشرف.');}if(tab==='admin')return W.promptSign('admin',()=>{load();},again);if(tab==='tech')return W.promptSign('tech',()=>{load();},again);if(again&&tab==='board')return W.promptSign('supervisor',()=>load(),true);const p=E('section','panel wtitle');p.append(E('h2','','ورشة الصيانة'),E('p','tagline','اختار مين هيفتح الشاشة.'));for(const [k,v] of Object.entries(names))if(k!=='tech'||SHOW_TECH_LOGIN)p.append(B(v,'primary',()=>{tab=k==='admin'?'admin':k==='tech'?'tech':'board';W.promptSign(k,()=>load(),again);},k==='admin'?'clip':'helmet'));W.header('ورشة الصيانة');p.append(E('p','tagline','إصدار التطبيق '+CLIENT_BUILD));const card=W.brandedCard(p);$('#view').replaceChildren(card);const ib=E('div','install-box');ib.id='install-box';card.append(ib);$('#tabbar').hidden=true;installPaint();};
 })();
 ;
 (()=>{
@@ -584,6 +619,7 @@ W.voicePlay=(id,i,role='admin')=>{const wrap=E('div','voice-play');const play=B(
     refresh: ['M20.5 12a8.5 8.5 0 1 1-2.6-6.1', 'M20.5 3v5.2h-5.2'],
     grid:    ['M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7zM13.5 13.5h7v7h-7z'],
     helmet:  ['M3.5 18.5h17v-2.2H3.5z', 'M5.5 16.3a6.5 6.5 0 0 1 13 0', 'M12 6.5v9.8'],
+    download:['M12 3.8v10.4','M7.6 10.2 12 14.6l4.4-4.4','M4.6 18.6h14.8'],
     clip:    ['M8.5 4.5h7v2.6h-7z', 'M5.5 6.5h13v14h-13z', 'M8.5 11.5h7M8.5 15.5h4.5'],
     car:     ['M3 15.5h18l-1.8-5.5H4.8L3 15.5z', 'M3 15.5v3h3.2v-3M17.8 15.5v3H21v-3', 'M7 12.5h10'],
     clock:   ['M12 3.2a8.8 8.8 0 1 0 0 17.6 8.8 8.8 0 0 0 0-17.6z', 'M12 7.2V12l3.4 2'],
