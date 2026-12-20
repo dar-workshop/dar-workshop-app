@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='36';
+var CLIENT_BUILD='37';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -79,14 +79,14 @@ const IDLE_MS=1800000;
 let REF=null,refCheckAt=0,refChecking=false;
 function refStored(){try{const x=JSON.parse(localStorage.getItem('dw_ref')||'null');return x&&Array.isArray(x.types)&&Array.isArray(x.items)?x:null;}catch(_){return null;}}
 function refSave(x){try{localStorage.setItem('dw_ref',JSON.stringify(x));}catch(_){}}
-const refEmpty=x=>!x||!Array.isArray(x.items)||!x.items.length||!Array.isArray(x.types)||!x.types.length;
+const refEmpty=x=>!x||!Array.isArray(x.items)||!x.items.length||!Array.isArray(x.types)||!x.types.length; const refRole=()=>{try{const r=W.actingRole&&W.actingRole();return r||'supervisor';}catch(_){return 'supervisor';}}; let refErr='';
 function refTake(r,fromCheck){const next=Object.assign({},r,{at:Date.now(),v:String(r&&r.v==null?'':r.v)});const changed=!REF||String(REF.v||'')!==next.v||(REF.items||[]).length!==next.items.length;REF=next;refSave(next);if(changed&&fromCheck){try{if(draft)render();}catch(_){}}return REF;}
-function refCheck(){if(refChecking||Date.now()-refCheckAt<300000)return;refChecking=true;refCheckAt=Date.now();try{rpc('apiRef',W.credential(actingRole())).then(r=>{if(r&&Array.isArray(r.items)&&r.items.length)refTake(r,true);}).catch(()=>{}).finally(()=>{refChecking=false;});}catch(_){refChecking=false;}}
+function refCheck(){if(refChecking||Date.now()-refCheckAt<300000)return;refChecking=true;refCheckAt=Date.now();try{rpc('apiRef',W.credential(refRole())).then(r=>{if(r&&Array.isArray(r.items)&&r.items.length){refErr='';refTake(r,true);}}).catch(()=>{}).finally(()=>{refChecking=false;});}catch(_){refChecking=false;}}
 async function refGet(){
  const c=refStored();
  if(REF&&!refEmpty(REF)){refCheck();return REF;}
  if(c&&!refEmpty(c)&&Date.now()-((c.at||0))<86400000){REF=c;refCheck();return REF;}
- try{const r=await rpc('apiRef',W.credential(actingRole()));if(r&&Array.isArray(r.items)&&r.items.length)return refTake(r,false);}catch(_){}
+ try{const r=await rpc('apiRef',W.credential(refRole()));if(r&&Array.isArray(r.items)&&r.items.length){refErr='';return refTake(r,false);}}catch(e){refErr=String(e&&e.message||e);notice('قائمة البنود مش راضية تحمّل — '+refErr+'. جرّب تحديث الصفحة.',true);}
  if(c&&!refEmpty(c)){REF=c;return REF;}
  REF=REF||{types:[],items:[],v:''};return REF;
 }
@@ -715,7 +715,7 @@ W.voicePlay=(id,i,role='admin')=>{const wrap=E('div','voice-play');const play=B(
 ;
 (()=>{
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recordTarget=null;
-const actingTech=()=>tab==='tech'&&!(data&&data.admin);const actingRole=()=>((data&&data.admin)?'admin':tab==='admin'?'admin':actingTech()?'tech':'supervisor');const REVIEW='مراجعة المشرف';
+const actingTech=()=>tab==='tech'&&!(data&&data.admin);const actingRole=()=>((data&&data.admin)?'admin':tab==='admin'?'admin':actingTech()?'tech':'supervisor');W.actingRole=actingRole;const REVIEW='مراجعة المشرف';
 W.tech=v=>{if(draft){job(v);return;}v.append(E('h2','sect','طلبات الورشة'),E('p','sect tagline','سجّل الشغل داخل الورشة وابعته للمشرف.'));const board=E('div','board');const name=W.credential('tech')?.name;const mine=(data&&data.admin)?data.jobs.filter(j=>j.status!=='مقفولة'):data.jobs.filter(j=>j.tech===name&&['مستلمة','شغالة',REVIEW,'مرفوعة للإداريات','مقفولة'].includes(j.status)||j.status==='جديدة'&&(!j.tech||j.tech===name));mine.forEach(j=>board.append(card(j,()=>{if(j.status===REVIEW)W.techReview(j);else if(['مرفوعة للإداريات','مقفولة'].includes(j.status))showTrail(j);else W.open(j);})));v.append(board);if(!mine.length)v.append(E('p','empty','مفيش طلبات متاحة دلوقتي.'));};
 W.photoPanel=(j,auto)=>{
  const box=E('section','panel fault'),slot=E('div','fault-slot');
