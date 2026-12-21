@@ -1,5 +1,5 @@
 /* ورشة الصيانة — نسخة الويب. كل الاتصال بالسيرفر من هنا. */
-var CLIENT_BUILD='39';
+var CLIENT_BUILD='40';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -443,8 +443,8 @@ const rels=a=>xml(`<Relationships xmlns="${PKG}">${a.map(([type,p],i)=>`<Relatio
 const nums=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
 function serialDate(d){const [y,m,day]=String(d).split('-').map(Number);return /^\d{4}-\d{2}-\d{2}$/.test(d||'')?(Date.UTC(y,m-1,day)-Date.UTC(1899,11,30))/86400000:'';}
 function serialTime(t){if(!t)return '';const p=Object.fromEntries(nums.formatToParts(t).map(v=>[v.type,v.value]));return (+p.hour*3600 + +p.minute*60 + +p.second)/86400;}
-const hdr=['كود الطلب','التاريخ','موديل السيارة','فئة السيارة','كود السيارة','العداد','بند الصيانة','قطع الغيار','عدد المواد','اعمال الصيانة','فني الصيانة','مشرف الصيانة','موقع الورشة','وقت دخول السيارة','وقت خروج السيارة','مدة العمل','حالة الصيانة','النوع/الورشة','ملاحظات الصيانة'];
-const widths=[12,12,16,10,12,10,34,24,11,16,16,16,18,16,16,10,14,18,34];
+const hdr=['م','التاريخ','موديل السيارة','فئة السيارة','كود السيارة','العداد','اعمال الصيانة','قطع الغيار','عدد المواد/الكمية','نوع الصيانة','فني الصيانة','مشرف الصيانة','موقع الورش','دخول السيارة','خروج السيارة','مدة العمل','حالة الصيانة','ورش (داخليه/خارجه/توكيل/تامين)','ملاحظات الصيانة'];
+const widths=[6,12,16,10,12,10,32,24,14,16,16,16,18,16,16,10,14,26,32];
 function bytes(s){if(typeof s!=='string')return s;return enc.encode(s);}
 const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0;});
 function crc(b){let c=0xffffffff;for(const n of b)c=(c>>>8)^crcTable[(c^n)&255];return (c^0xffffffff)>>>0;}
@@ -453,17 +453,18 @@ const end=make(22),count=central.length/2;u32(end,0,0x06054b50);u16(end,8,count)
 const repStatus=v=>(typeof statusLabel==='function'?statusLabel(v):String(v==null?'':v));
 const repPlace=p=>{const s=String(p==null?'':p).trim();return s==='داخل الورشة'?'داخليه':s==='ورشة خارجية'?'خارجه':(s==='توكيل'||s==='تامين')?s:'';};
 const repClock=v=>(v==null||v==='')?'':(typeof time==='function'?time(v):'');
-/* صفوف التقرير: سطر لكل بند، بنفس أعمدة وترتيب تبويب «التقرير» في الشيت. */
+/* صفوف التقرير: سطر لكل بند، بترتيب الـ19 اللي المستخدم حدده: م، التاريخ، موديل، فئة، كود، العداد، اعمال الصيانة، قطع الغيار، عدد المواد/الكمية، نوع الصيانة، فني، مشرف، موقع، دخول، خروج، مدة، حالة، ورش، ملاحظات. كود الطلب مش من الـ19، فبيتحفظ في _id للعرض والتجميع بس. */
 W.reportRows=(jobs)=>{
  const partsCat=String((data&&data.cats&&data.cats[0])||'قطع غيار');
  const workOf={};try{refItems().forEach(x=>{if(x&&x.n&&!workOf[x.n])workOf[x.n]=x.w||'';});}catch(_){}
- const out=[];
+ const out=[];let sn=0;
  (jobs||[]).forEach(j=>{
   const lines=(j&&j.lines)||[];
   const note=lines.map(l=>String((l&&l.text)||'').trim()).filter(Boolean).join('\n');
-  const base=[String(j.id==null?'':j.id),String(j.requestDate||(typeof day==='function'?day(j.requested):'')||''),String(j.model||''),String(j.cat||''),String(j.car||''),String(j.odo==null?'':j.odo),'','','','',String(j.tech||''),String(j.supervisor||''),String(j.site||''),j.start||'',j.done||'',String(j.duration==null?'':j.duration),repStatus(j.status),'',note];
-  if(lines.length){lines.forEach(l=>{const nm=String((l&&(l.item||l.text))||'').trim();const cat=String((l&&l.cat)||'').trim();const q=Number(l&&l.q);const r=base.slice();r[6]=nm;r[7]=cat===partsCat?nm:'';r[8]=q>0?q:'';r[9]=workOf[nm]||String(j.type||'');r[17]=repPlace(l&&l.place);out.push(r);});}
-  else{const r=base.slice();r[9]=String(j.type||'');out.push(r);}
+  const base=[0,String(j.requestDate||(typeof day==='function'?day(j.requested):'')||''),String(j.model||''),String(j.cat||''),String(j.car||''),String(j.odo==null?'':j.odo),'','','',String(j.type||''),String(j.tech||''),String(j.supervisor||''),String(j.site||''),j.start||'',j.done||'',String(j.duration==null?'':j.duration),repStatus(j.status),'',note];
+  const put=r=>{r[0]=++sn;r._id=String(j.id==null?'':j.id);out.push(r);};
+  if(lines.length){lines.forEach(l=>{const nm=String((l&&(l.item||l.text))||'').trim();const cat=String((l&&l.cat)||'').trim();const q=Number(l&&l.q);const r=base.slice();r[6]=workOf[nm]||nm||String(j.type||'');r[7]=cat===partsCat?nm:'';r[8]=q>0?q:'';r[17]=repPlace(l&&l.place);put(r);});}
+  else put(base.slice());
  });
  return out;
 };
@@ -476,7 +477,7 @@ W.reportTable=(jobs)=>{
  thead.append(hr);t.append(thead);
  const tb=E('tbody');let lastId=null;
  rows.forEach(cells=>{
-  const tr=E('tr');const id=String(cells[0]==null?'':cells[0]);
+  const tr=E('tr');const id=String(cells._id==null?'':cells._id);
   if(id!==lastId){tr.className='rep-first';lastId=id;}
   cells.forEach((v,i)=>{
    let txt;
@@ -504,7 +505,7 @@ function build(jobs,site,date){
  const row=(r,a,styles={},h=0)=>`<row r="${r}"${h?' ht="'+h+'" customHeight="1"':''}>${a.map((v,i)=>cell(r,i,v,styles[i])).join('')}</row>`;
   let rn=5;
  const dataRows=W.reportRows(jobs).map(cells=>{const out=row(rn,cells.map((v,i)=>i===1?serialDate(String(v==null?'':v)):(i===13||i===14)?serialTime(v):v),{1:2,13:3,14:3},Math.min(409,Math.max(20,Math.max(String(cells[18]||'').split('\n').length,1)*17)));rn++;return out;}).join('');
-files['xl/worksheets/sheet1.xml']=xml(`<worksheet xmlns="${SS}" xmlns:r="${REL}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${row(1,[],{},47)}${row(2,['بيان عمل الورشة اليومي'],{0:4},27)}${row(3,['الموقع: '+site,'', 'تاريخ الانتهاء',serialDate(date)],{3:2},21)}${row(4,hdr,Object.fromEntries(hdr.map((_,i)=>[i,1])),34)}${dataRows}</sheetData><autoFilter ref="A4:S${Math.max(4,rn-1)}"/><mergeCells count="2"><mergeCell ref="A2:S2"/><mergeCell ref="A3:B3"/></mergeCells><pageMargins left="0.28" right="0.28" top="0.35" bottom="0.35" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`);
+files['xl/worksheets/sheet1.xml']=xml(`<worksheet xmlns="${SS}" xmlns:r="${REL}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${row(1,[],{},47)}${row(2,['بيان عمل الورشة اليومي'],{0:4},27)}${row(3,['الموقع: '+site,'', 'تاريخ الانتهاء',serialDate(date)],{3:2},21)}${row(4,hdr,Object.fromEntries(hdr.map((_,i)=>[i,1])),46)}${dataRows}</sheetData><autoFilter ref="A4:S${Math.max(4,rn-1)}"/><mergeCells count="2"><mergeCell ref="A2:S2"/><mergeCell ref="A3:B3"/></mergeCells><pageMargins left="0.28" right="0.28" top="0.35" bottom="0.35" header="0.15" footer="0.15"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/><drawing r:id="rId1"/></worksheet>`);
  return zip(files);
 }
 W.xlsxBuild=build;
