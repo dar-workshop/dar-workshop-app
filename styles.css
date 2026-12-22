@@ -342,3 +342,10 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
  .rep-table th:nth-child(19){width:9%}
  .rep-hint{display:none}
 }
+
+/* build 41: banner high contrast */
+.workshop-new-banner{background:#b3261e!important;border:3px solid #7f1d1d!important;color:#fff!important;font-size:19px;font-weight:800;padding:12px 16px;border-radius:14px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.28);animation:darPulse 1.4s ease-in-out infinite}
+.workshop-new-banner strong{color:#fff!important;font-size:19px}
+.workshop-new-banner:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@keyframes darPulse{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 7px rgba(179,38,30,.28)}}
+@media (prefers-reduced-motion:reduce){.workshop-new-banner{animation:none}}
