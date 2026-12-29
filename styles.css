@@ -47,7 +47,7 @@ h1,h2,h3{margin:0;font-weight:800}
 .card.new{border-right-color:var(--blue);background:linear-gradient(90deg,#f7fbff,#fff)}
 .card.work{border-right-color:var(--amber);background:linear-gradient(90deg,#fffdf4,#fff)}
 .card.done{border-right-color:var(--green);background:linear-gradient(90deg,#f6fbf7,#fff)}
-.card.closed{border-right-color:var(--green);background:linear-gradient(90deg,#eaf5ee,#fff)}
+.card.closed{border-right-color:#14592d;background:linear-gradient(90deg,#e3f2e8,#fff)}
 .card .main{flex:1;min-width:0}
 .card .car{font-size:52px;font-weight:800;line-height:1;letter-spacing:1px;color:var(--navy)}
 .card .sub{font-size:13px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -55,8 +55,8 @@ h1,h2,h3{margin:0;font-weight:800}
 .pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
 .pill.new{background:var(--blue2);color:var(--blue)}
 .pill.work{background:var(--amber2);color:#8a6100}
-.pill.done{background:var(--green2);color:var(--green)}
-.pill.closed{background:var(--green2);color:#14592d}
+.pill.done{background:var(--green2);color:#187a34}
+.pill.closed{background:#14592d;color:#fff}
 .age{font-size:12px;color:var(--muted)}
 .age.late{color:var(--red);font-weight:700}
 .empty{text-align:center;color:var(--muted);padding:40px 20px;font-size:15px;line-height:2}
