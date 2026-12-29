@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='44';
+var CLIENT_BUILD='45';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -126,14 +126,14 @@ function stageDots(j){const n=E('div','stage-dots'), k=STAGES.findIndex(([s])=>s
 function stageTrail(j){const list=E('ol','stage-trail');STAGES.forEach(([s,k])=>{const d=j[k],l=E('li',s===j.status?'now':'');l.append(E('strong','',statusLabel(s)),E('span','',d?prettyDate(day(d))+' · '+time(d):'غير مسجلة'));list.append(l);});return list;}
 function showTrail(j){const box=E('dialog','panel stage-dialog');box.append(E('h2','',j.car+' · '+j.id),stageTrail(j),B('رجوع','secondary',()=>box.close()));box.addEventListener('close',()=>box.remove());document.body.append(box);box.showModal();}
 function card(j,action){const cls=statusClass(j.status), b=E('button','card '+cls), m=E('div','main');m.append(E('div','car',j.car),E('div','sub',[j.type,j.model].filter(Boolean).join(' • ')),E('div','age',j.id),dateBadge(j),stageDots(j));b.append(m,E('span','pill '+cls,statusLabel(j.status)));b.onclick=action;return b;}
-function admin(v){if(!reportDate)reportDate=day(Date.now());if(!reportSite)reportSite=data.meta.site;
-const f=E('section','panel');f.append(E('h2','','بيان عمل الورشة اليومي'));const ds=E('input','entry');ds.type='date';ds.value=reportDate;ds.setAttribute('aria-label','التاريخ');ds.onchange=()=>{reportDate=ds.value;render();};const ss=E('select','entry');ss.setAttribute('aria-label','موقع الورشة');new Set([data.meta.site,...data.jobs.map(j=>j.site)]).forEach(s=>{ss.append(new Option(s,s));});ss.value=reportSite;ss.onchange=()=>{reportSite=ss.value;render();};f.append(ds,ss);v.append(f);
-const exportButtons=E('div','row report-exports');f.append(exportButtons);exportButtons.append(B('طباعة البيان أو حفظ PDF','secondary',()=>{if(adminDirty){notice('احفظ التعديلات قبل طباعة البيان.',true);return;}printDaily(reportJobs());},'clip'),B('تنزيل Excel','secondary',()=>{if(adminDirty){notice('احفظ التعديلات قبل تنزيل البيان.',true);return;}W.downloadExcel(reportJobs(),reportSite,reportDate);},'grid'));v.append(teamPanel(),adminAll(),W.newIntakeButton());const queue=E('section','admin-queue');const reports=E('section','admin-report');v.append(queue,reports);W.alertView.mount(queue,reports);if(!team&&!teamErr)loadTeam();}
-const reportJobs=()=>data.jobs.filter(j=>j.site===reportSite&&day(j.done)===reportDate&&['مرفوعة للإداريات','مقفولة'].includes(j.status));
+function admin(v){if(!reportDate)reportDate=day(Date.now());
+const f=E('section','panel');f.append(E('h2','','بيان عمل الورشة اليومي'));const ds=E('input','entry');ds.type='date';ds.value=reportDate;ds.setAttribute('aria-label','التاريخ');ds.onchange=()=>{reportDate=ds.value;render();};const ss=E('select','entry');ss.setAttribute('aria-label','موقع الورشة');ss.append(new Option('كل المواقع',''));[...new Set([data.meta.site,...data.jobs.map(j=>j.site)].map(x=>String(x==null?'':x).trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar')).forEach(s=>{ss.append(new Option(s,s));});ss.value=reportSite||'';ss.onchange=()=>{reportSite=ss.value;render();};f.append(ds,ss);v.append(f);
+const exportButtons=E('div','row report-exports');f.append(exportButtons);exportButtons.append(B('طباعة البيان أو حفظ PDF','secondary',()=>{if(adminDirty){notice('احفظ التعديلات قبل طباعة البيان.',true);return;}printDaily(reportJobs());},'clip'),B('تنزيل Excel','secondary',()=>{if(adminDirty){notice('احفظ التعديلات قبل تنزيل البيان.',true);return;}W.downloadExcel(reportJobs(),reportSite||'كل المواقع',reportDate);},'grid'));v.append(teamPanel(),adminAll(),W.newIntakeButton());const queue=E('section','admin-queue');const reports=E('section','admin-report');v.append(queue,reports);W.alertView.mount(queue,reports);if(!team&&!teamErr)loadTeam();}
+const reportJobs=()=>data.jobs.filter(j=>(!reportSite||j.site===reportSite||(!String(j.site==null?'':j.site).trim()&&reportSite===data.meta.site))&&day(j.done||j.closedAt)===reportDate&&['مرفوعة للإداريات','مقفولة'].includes(j.status));
 
 function printDaily(jobs){
  const root=$('#daily-print');root.replaceChildren();
- const head=E('header','print-heading');const info=E('div');info.append(E('h1','','بيان عمل الورشة اليومي'),E('p','','الموقع: '+reportSite+' | تاريخ الانتهاء: '+prettyDate(reportDate)));head.append(W.logo('report-seal'),info);root.append(head,W.logoRow());
+ const head=E('header','print-heading');const info=E('div');info.append(E('h1','','بيان عمل الورشة اليومي'),E('p','','الموقع: '+(reportSite||'كل المواقع')+' | تاريخ الانتهاء: '+prettyDate(reportDate)));head.append(W.logo('report-seal'),info);root.append(head,W.logoRow());
  if(!jobs.length)root.append(E('p','','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
  else root.append(W.reportTable(jobs));
  const images=Array.from(root.querySelectorAll('img'));
@@ -412,7 +412,7 @@ function paint(keep){
  queue.querySelectorAll('.date-group').forEach(n=>n.remove());let previous=title,group=null;
  jobs.forEach(j=>{const d=day(j.done);if(queueDate&&d!==queueDate){const c=existing.get(j.id);if(c)c.hidden=true;return;}if(group!==d){group=d;const heading=E('h3','date-group','تاريخ الانتهاء: '+prettyDate(d));previous.after(heading);previous=heading;}let card=existing.get(j.id);const sig=JSON.stringify(j);if(!card||(!card.dataset.edited&&card.dataset.sig!==sig)||!keep){card?.remove();card=adminJob(queue,j,true);card.dataset.job=j.id;card.dataset.sig=sig;card.querySelector('h2').after(E('span','arrived-badge','وصل من الورشة'));}card.hidden=false;if(previous.nextSibling!==card)previous.after(card);previous=card;});
  for(const [id,n] of existing)if(!wanted.has(id)&&n.dataset.edited){n.querySelectorAll('button').forEach(b=>b.disabled=true);if(!n.querySelector('.external-change'))n.prepend(E('p','error external-change','الطلب اتقفل من شاشة تانية. انسخ أي ملاحظات تحتاجها قبل التحديث.'));}
- const rj=reportJobs();report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: عدد الطلبات '+rj.length+' · عدد البنود '+W.reportRows(rj).length));if(rj.length)report.append(W.reportTable(rj));else report.append(E('p','tagline','مفيش أعمال منتهية للموقع والتاريخ المختارين.'));
+ const rj=reportJobs();report.replaceChildren(E('h3','sect','الشغل المنتهي في اليوم والموقع المختارين: عدد الطلبات '+rj.length+' · عدد البنود '+W.reportRows(rj).length));if(rj.length)report.append(W.reportTable(rj));else report.append(E('p','tagline','مفيش أعمال منتهية'+(reportSite?' للموقع «'+reportSite+'»':'')+' في '+prettyDate(reportDate)+'.'));
 }
 W.alertView={mount(q,r){queue=q;report=r;const ids=new Set(waiting().map(j=>j.id));const added=known&&[...ids].some(id=>!known.has(id));known=ids;lastFull=Date.now();paint(true);if(added&&!mute){chime();buzz();}},reset(){known=null;queue=null;report=null;}};
 async function check(){if(!canPoll()||checking)return;checking=true;const active=queue;
