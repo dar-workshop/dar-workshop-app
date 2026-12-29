@@ -351,3 +351,8 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 @keyframes darPulse{0%,100%{box-shadow:0 6px 18px rgba(0,0,0,.28)}50%{box-shadow:0 0 0 7px rgba(179,38,30,.28)}}
 @media (prefers-reduced-motion:reduce){.workshop-new-banner{animation:none}}
 
+/* كمية البند على السطر نفسه */
+.qty-line{margin:10px 0 4px;padding:10px 12px;border:2px solid #176934;border-radius:12px;background:#f2f9f4}
+.qty-label{display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:800;color:#14592d}
+.qty-title{font-size:14px}
+.qty-select{width:auto!important;min-width:110px;margin:0!important;font-weight:800}
