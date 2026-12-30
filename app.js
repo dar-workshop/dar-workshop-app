@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='53';
+var CLIENT_BUILD='54';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -193,7 +193,7 @@ function adminEdit(v){const d=draft,D=d.data,j=d.j;const mark=()=>{adminDirty=tr
  const more=E('details','admin-more');more.append(E('summary','','بقية بيانات الطلب'));const moreBody=E('div','');more.append(moreBody);
  [4,7,8,9,10,12].forEach(i=>{formInputs[i]=mk(moreBody,D.formLabels[i],D.form[i]);});formSec.append(more);v.append(formSec);
  const shop=E('section','panel');shop.append(E('h2','','بيانات الورشة'));
- const site=mk(shop,'موقع الورشة',D.site),odo=mk(shop,'عداد الورشة (كم)',D.odo),oil=mk(shop,'كمية الزيت (لتر)',D.oil),filter=sel(shop,'فلتر زيت',D.filters,D.filter),oldOil=mk(shop,'كمية الزيت القديم المسحوب (لتر)',D.oldOil),sup=sel(shop,'مشرف الصيانة (تلقائي)',[D.supervisor||''],D.supervisor),tech=sel(shop,'اسم الفني',[''].concat(D.techs),D.tech),works=mk(shop,'الأعمال المنفذة',D.works),note=mk(shop,'ملاحظات الإداريات',D.note,null,true);sup.disabled=true;
+ const site=mk(shop,'موقع السيارة',D.site),odo=mk(shop,'عداد الورشة (كم)',D.odo),oil=mk(shop,'كمية الزيت (لتر)',D.oil),filter=sel(shop,'فلتر زيت',D.filters,D.filter),oldOil=mk(shop,'كمية الزيت القديم المسحوب (لتر)',D.oldOil),sup=sel(shop,'مشرف الصيانة (تلقائي)',[D.supervisor||''],D.supervisor),tech=sel(shop,'اسم الفني',[''].concat(D.techs),D.tech),works=mk(shop,'الأعمال المنفذة',D.works),note=mk(shop,'ملاحظات الإداريات',D.note,null,true);sup.disabled=true;
  v.append(shop);const extraP=E('section','panel');extraP.append(E('h2','','البنود والمطلوب للاستكمال'));extraP.append(E('p','','البنود المطلوبة: '+(D.reqItems||'—')));extraP.append(E('p','','المطلوب لاستكمال الصيانة: '+(D.need||'—')));v.append(extraP);
  const st=E('section','panel');st.append(E('h2','','المرحلة وتوقيتها'),E('p','tagline','غيّر المرحلة أو صحّح أي وقت. الترتيب لازم يكون من الأول للآخر.'));const status=sel(st,'الحالة',D.stages,D.status);[...status.options].forEach(o=>{o.textContent=statusLabel(o.value);});const times=D.times.map(t=>mk(st,t.label,t.value,'datetime-local'));v.append(st);
  const ln=E('section','panel');ln.append(E('h2','','بنود الصيانة'));const state=D.lines.map(l=>({cat:l.cat,place:l.place,source:l.source||'',q:l.q||1,text:l.text,index:l.index,audio:l.audio||null,remove:false,node:null}));
