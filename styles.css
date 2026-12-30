@@ -404,3 +404,38 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .admin-row{border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
 .admin-place{border-radius:var(--r-md)}
 @media(max-width:370px){.panel{padding:12px}}
+
+/* ===== لوحة المشرف: الشريط العلوي وبلاطات الملخص (build 58) ===== */
+#topbar{padding:10px 14px;min-height:58px;gap:12px}
+#topbar .brand-head{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+#topbar strong{display:block;font-size:16px;font-weight:800;line-height:1.25;min-width:0}
+#topbar small{display:block;font-size:11px;font-weight:500;color:#c8d6e6;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.head-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+#refresh{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);font-size:19px}
+#live{font-size:11px;font-weight:600;background:rgba(255,255,255,.10);padding:5px 10px;border-radius:999px;color:#dbe6f2}
+#live i{width:7px;height:7px}
+
+.summary{grid-template-columns:repeat(3,1fr);gap:8px;padding:0 12px 12px}
+.summary div{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);
+  border-radius:var(--r-md);padding:13px 8px 11px;box-shadow:var(--sh-1);text-align:center}
+.summary div::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--line)}
+.summary b{font-size:27px;font-weight:800;line-height:1.05;letter-spacing:-.5px}
+.summary span{display:block;margin-top:3px;font-size:11px;font-weight:600;color:var(--muted)}
+.summary .s1::before{background:var(--blue)}   .summary .s1 b{color:var(--blue)}
+.summary .s2::before{background:#e8a200}       .summary .s2 b{color:#a87900}
+.summary .s3::before{background:#8a6100}       .summary .s3 b{color:#8a6100}
+.summary .s4::before{background:#6a49b8}       .summary .s4 b{color:#6a49b8}
+.summary .s5::before{background:var(--green)}  .summary .s5 b{color:#187a34}
+.summary .s6::before{background:#14592d}       .summary .s6 b{color:#14592d}
+@media(min-width:760px){.summary{grid-template-columns:repeat(6,1fr)}}
+
+.panel.fday h2{font-size:var(--fs-lg)}
+.board{gap:12px;padding:0 12px 12px}
+
+/* صفوف مكتب الصيانة */
+.admin-list{gap:8px}
+.admin-row{border-radius:var(--r-md);padding:10px 12px;gap:8px;border-color:var(--line);box-shadow:var(--sh-1)}
+.admin-row strong{font-size:17px;font-weight:800;letter-spacing:.4px;color:var(--navy)}
+.admin-row .sub{font-size:12px;color:#5a6b7d;line-height:1.5}
+.admin-row .pill{margin-inline-start:auto}
+.admin-place h3,.place-header{font-size:var(--fs-md);color:var(--navy)}
