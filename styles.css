@@ -442,10 +442,11 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 
 /* ---------- صور الورشة (بناء 61) ---------- */
 #view{position:relative}
-.ws-hero{position:relative;height:min(42vh,300px);border-radius:0 0 28px 28px;overflow:hidden;background:#0A2A4D url("hero.jpg") center 42%/cover no-repeat}
-.ws-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,42,77,.30) 0%,rgba(10,42,77,.55) 55%,rgba(10,42,77,.92) 100%)}
+#view:has(> .ws-hero){min-height:calc(100vh - 66px);background:linear-gradient(180deg,#0A2A4D 0%,#0A2A4D 62%,#0b3059 100%);border-radius:0 0 26px 26px}
+.ws-hero{position:relative;height:min(54vh,430px);border-radius:0 0 26px 26px;overflow:hidden;background:#0A2A4D url("hero.jpg") center 40%/cover no-repeat}
+.ws-hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,42,77,.18) 0%,rgba(10,42,77,.42) 52%,rgba(10,42,77,.92) 88%,#0A2A4D 100%)}
 .ws-hero-cap{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:1;color:#fff;font-size:.72rem;font-weight:700;white-space:nowrap;background:rgba(10,42,77,.55);border-radius:999px;padding:4px 12px}
-#view > .panel.wtitle{position:relative;z-index:1;margin-top:-84px}
-.ws-band{height:78px;margin:10px 12px 4px;border-radius:16px;overflow:hidden;position:relative;background:#0A2A4D url("band.jpg") center 46%/cover no-repeat;box-shadow:var(--shadow)}
-.ws-band::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,42,77,.88) 0%,rgba(10,42,77,.42) 58%,rgba(10,42,77,.12) 100%)}
-@media(max-width:370px){.ws-hero{height:min(38vh,260px)}.ws-band{height:66px}}
+#view:has(> .ws-hero) > .panel.wtitle{position:relative;z-index:1;margin:-70px 12px 0;background:#fff;box-shadow:0 14px 34px rgba(4,20,38,.34)}
+.ws-band{height:78px;margin:10px 12px 4px;border-radius:16px;overflow:hidden;position:relative;background:#0A2A4D url("band.jpg") center 50%/cover no-repeat;box-shadow:var(--shadow)}
+.ws-band::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(10,42,77,.86) 0%,rgba(10,42,77,.34) 55%,rgba(10,42,77,.06) 100%)}
+@media(max-width:370px){.ws-hero{height:min(50vh,380px)}.ws-band{height:66px}}
