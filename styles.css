@@ -50,7 +50,7 @@ h1,h2,h3{margin:0;font-weight:800}
 .card.closed{border-right-color:#14592d;background:linear-gradient(90deg,#e3f2e8,#fff)}
 .card .main{flex:1;min-width:0}
 .card .car{font-size:52px;font-weight:800;line-height:1;letter-spacing:1px;color:var(--navy)}
-.card .sub{font-size:13px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .sub{font-size:13px;color:var(--muted);margin-top:4px;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
 .card .side{text-align:left;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 .pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap}
 .pill.new{background:var(--blue2);color:var(--blue)}
