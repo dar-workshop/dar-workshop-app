@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='52';
+var CLIENT_BUILD='53';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -166,6 +166,7 @@ function personDialog(p){const isNew=!p;const d=E('dialog','panel');d.append(E('
   const pin=E('input','entry');pin.type='password';pin.inputMode='numeric';pin.maxLength=4;pin.autocomplete='off';pin.placeholder='رقم سري جديد (٤ أرقام)';
   d.append(pin,B('حدد رقم سري','secondary',()=>act({op:'pin',number:p.number,role:p.role,pin:pin.value},'الرقم السري اتحدد ✓')));
   d.append(B('فك ربط الجهاز','secondary',()=>{if(!confirm('هيتشال ربط الجهاز القديم بس، والرقم السري بتاعه هيفضل زي ما هو. بعدها يدخل برقمه السري من تليفونه الجديد.'))return;act({op:'reset',number:p.number,role:p.role},'اتفك ربط الجهاز ✓');}));
+  d.append(B('صفّر الرقم السري','secondary',()=>{if(busy)return;if(!confirm('هيمسح الرقم السري وربط الجهاز لـ '+p.name+'، وأول دخول هيطلب منه يختار رقم سري جديد. نكمل؟'))return;busy=true;msg.className='tagline';msg.textContent='جاري التصفير…';rpc('apiPinReset',W.credential('admin'),p.number,p.role).then(()=>{busy=false;msg.className='tagline';msg.textContent='';notice('الرقم السري اتصفّر ✓ — أول دخول هيختار رقم جديد');load();}).catch(e=>{busy=false;msg.className='error';msg.textContent=e.message||'التصفير ما تمش';});}));
   d.append(B('امسح الشخص','secondary',()=>{if(!confirm('هيتشال '+p.name+' من السجل؟ الطلبات القديمة هتفضل باسمه.'))return;act({op:'delete',number:p.number,role:p.role},'اتمسح ✓');}));
  }
  d.append(B('رجوع','secondary',()=>{d.close();d.remove();}));
