@@ -372,3 +372,35 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .card .car.xs{font-size:clamp(13px,13cqw,28px)}
 .card .side .pill{align-self:flex-start}
 @media(max-width:430px){.card .side{flex:0 0 168px}}
+
+/* ===== نظام تنسيق واحد لكل الشاشات (build 57) ===== */
+:root{
+  --r-sm:10px; --r-md:14px; --r-lg:18px; --r-pill:999px;
+  --sp-1:6px; --sp-2:10px; --sp-3:14px; --sp-4:18px; --sp-5:24px;
+  --sh-1:0 1px 2px rgba(10,42,77,.06);
+  --sh-2:0 2px 10px rgba(10,42,77,.09);
+  --sh-3:0 10px 26px rgba(10,42,77,.13);
+  --fs-xs:11px; --fs-sm:13px; --fs-md:15px; --fs-lg:19px; --fs-xl:24px;
+}
+.panel{border-radius:var(--r-lg);padding:var(--sp-4);box-shadow:var(--sh-2);margin:12px}
+.panel h2{font-size:var(--fs-lg);line-height:1.35;margin:0 0 var(--sp-2)}
+.panel h3{font-size:var(--fs-md)}
+.card{border-radius:var(--r-lg);padding:var(--sp-3);box-shadow:var(--sh-2)}
+.summary div{border-radius:var(--r-md);box-shadow:var(--sh-1)}
+.primary,.secondary{min-height:52px;border-radius:var(--r-md);font-size:var(--fs-md);font-weight:800;letter-spacing:0}
+.primary{box-shadow:var(--sh-1)}
+.primary:active,.secondary:active{transform:scale(.995)}
+.entry{border-radius:var(--r-sm);border-width:1.5px;font-size:var(--fs-md)}
+.pill{border-radius:var(--r-pill);font-size:var(--fs-xs);font-weight:800;padding:6px 11px}
+.tagline{font-size:var(--fs-sm);line-height:1.7;color:#46596d}
+.empty{display:block;text-align:center;color:var(--muted);background:#fff;border:1px solid var(--line);
+  border-radius:var(--r-md);padding:var(--sp-4);font-size:var(--fs-sm);line-height:1.9;box-shadow:var(--sh-1)}
+.empty .big{font-size:40px;display:block;margin-bottom:var(--sp-1)}
+.error{color:#8a1414;background:#fff2f0;border:1px solid #f3cfc9;border-radius:var(--r-md);
+  padding:var(--sp-2) var(--sp-3);font-size:var(--fs-sm);line-height:1.7}
+#notice{border-radius:0 0 var(--r-md) var(--r-md);font-size:var(--fs-sm);box-shadow:var(--sh-1)}
+.admin-field>span{font-size:var(--fs-sm)}
+.admin-line{border-radius:var(--r-md)}
+.admin-row{border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.admin-place{border-radius:var(--r-md)}
+@media(max-width:370px){.panel{padding:12px}}
