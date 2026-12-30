@@ -358,15 +358,15 @@ button,.primary,.secondary,.card{min-width:0;overflow-wrap:anywhere}
 .qty-select{width:auto!important;min-width:110px;margin:0!important;font-weight:800}
 
 /* حقائق الطلب على الكارت: الموقع والمشرف والفني في عمود الشمال فوق شارة الحالة */
-.card .side{flex:0 0 158px;align-items:flex-start;gap:9px;min-width:0}
-.cardfacts{display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;background:rgba(255,255,255,.82);border:1px solid rgba(10,42,77,.09);border-radius:12px;padding:8px 9px;min-height:90px;align-self:flex-start;box-shadow:0 1px 2px rgba(10,42,77,.04)}
+.card .side{flex:0 0 176px;align-items:flex-start;gap:9px;min-width:0}
+.cardfacts{display:flex;flex-direction:column;gap:5px;width:100%;min-width:0;background:rgba(255,255,255,.82);border:1px solid rgba(10,42,77,.09);border-radius:12px;padding:8px 9px;min-height:104px;align-self:flex-start;box-shadow:0 1px 2px rgba(10,42,77,.04)}
 .cardfacts>*{flex:0 0 auto;height:auto;min-height:0}
 .fact{display:flex;align-items:baseline;gap:6px;min-width:0;line-height:1.35;font-size:11px}
-.flabel{flex:0 0 40px;text-align:right;font-size:10px;font-weight:700;color:#7a8a9b}
-.fval{flex:1 1 auto;min-width:0;text-align:right;font-size:12px;font-weight:800;color:#12212f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.flabel{flex:0 0 auto;white-space:nowrap;text-align:right;font-size:9.5px;font-weight:700;color:#7a8a9b}
+.fval{flex:1 1 auto;min-width:0;text-align:right;font-size:11px;font-weight:800;color:#12212f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fval.na{font-weight:400;color:#aab6c2}
-.fact.site .fval{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;word-break:break-word}
+.fact.site .fval,.fact.place .fval{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;word-break:break-word}
 .card .car{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .car.sm{font-size:42px}
 .card .side .pill{align-self:flex-start}
-@media(max-width:430px){.card .side{flex:0 0 152px}.flabel{font-size:9.5px}.fval{font-size:11.5px}}
+@media(max-width:430px){.card .side{flex:0 0 168px}}
