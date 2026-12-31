@@ -1,6 +1,6 @@
 // Service worker: the cache carries the build number, and every request goes to the network first.
 // A phone that opens the app once after a release lands on the new build; the cache is only an offline fallback.
-const BUILD='68';
+const BUILD='69';
 const CACHE='dar-workshop-v'+BUILD;
 const SHELL=['./index.html','./styles.css','./app.js','./config.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png','./hero.jpg','./band.jpg'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all(SHELL.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>r&&r.ok?c.put(u,r):null).catch(()=>null)))).catch(()=>{}));});
