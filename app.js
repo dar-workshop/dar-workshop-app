@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='66';
+var CLIENT_BUILD='67';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -898,4 +898,79 @@ function focusKeyboard(){const t=$('#transcript');if(t){t.focus();t.scrollIntoVi
 function speak(kind,line){if(busy)return;if(rec){try{rec.stop();}catch(_){}return;}const fallback=()=>{notice(kind==='odo'?'استخدم الأرقام تحت.':'جرب مايك كيبورد أندرويد جوه خانة الوصف، أو خلي المشرف يساعدك.',true);if(kind==='text')$('#transcript')?.focus();};if(!SR)return fallback();const box=draft;let r;try{r=new SR();}catch(_){return fallback();}rec=r;recordTarget=kind;r.lang='ar-EG';r.continuous=false;r.interimResults=false;r.onstart=()=>{notice(kind==='odo'?'قول العداد رقم رقم.':'اتكلم دلوقتي…');$('#mic')?.classList.add('rec');};r.onresult=e=>{if(draft!==box)return;const text=e.results[0][0].transcript.trim();if(kind==='odo'){const s=digits(text);if(!s){notice('مفهمتش الرقم. قوله رقم رقم أو استخدم اللوحة.',true);return;}draft.odo=s;render();notice('راجع الرقم الظاهر وبعدين دوس التالي.');}else{line.spoken=true;line.text=(line.text+' '+text).trim();$('#transcript').value=line.text;notice('الوصف اتلقط ✓');}};r.onerror=fallback;r.onend=()=>{rec=null;recordTarget=null;$('#mic')?.classList.remove('rec');};try{r.start();}catch(_){rec=null;fallback();}}
 W.voiceCtx=()=>draft?{job:draft.j.id,index:draft.lineIndex,token:draft.token,role:darRole()}:null;
 async function finish(){if(rec||busy||W.voiceBusy?.())return;if(!validOdo())return notice('اكتب عداد العربية بالأرقام.',true);if(!validWork())return notice('اختار الأعمال اللي اتعملت.',true);if(!draft.tech)return notice('اختار الفني اللي اشتغل.',true);const badLine=(draft.lines||[]).findIndex(l=>!validLine(l));if(badLine>=0){const l=draft.lines[badLine];let why='';if(!l.cat)why='اختار صنف البند';else if(!l.place)why='اختار مكان التنفيذ';else if(l.cat==='بند ورشة خارجية'&&l.place!=='ورشة خارجية')why='البند ده ورشة خارجية، اختار «ورشة خارجية» في المكان';else if(l.cat==='قطع غيار'&&!l.source)why='اختار مصدر القطعة';else if((l.cat==='قطع غيار'||l.cat==='مواد تشغيل')&&!(Number(l.q)>0))why='حدد الكمية';else if(String(l.text||'').trim().length<3)why='اكتب وصف البند';else why='سجّل صوت البند أو امسح التسجيل';draft.lineIndex=badLine;render();return notice('البند '+(badLine+1)+': '+why+'.',true);}const d=draft;busy=true;notice('جاري الحفظ…');try{await rpc('apiFinish',W.credential(darRole()),d.j.id,{tech:d.tech,fromReview:d.fromReview,revision:d.j.revision,token:d.token,odo:d.odo,oil:d.oil,oldOil:d.oldOil,filter:(d.filters||[]).join(' • '),works:d.works,lines:d.lines});draft=null;busy=false;render();await load();notice(actingTech()?'اترسل للمشرف للمراجعة ✓':'اتسجل وبقى عند الإداريات ✓');}catch(e){if(String(e.message).includes('LOGIN_REQUIRED')){busy=false;W.promptSign(darRole(),()=>finish(),true);return;}notice((e.message||'الحفظ ما اتأكدش')+' — البيانات لسه على الشاشة. دوس خلصت تاني.',true);}finally{busy=false;}}
+})();
+/* ---- UI sounds (build 67) -------------------------------------------------
+   Short, quiet tones for taps, navigation, opening a request, saving and
+   completing an action. On from the first touch; one mute control, remembered
+   on the device. The new-request alert keeps its own sound and is not affected.
+--------------------------------------------------------------------------- */
+(function(){
+  var KEY='dar-workshop-uimute';
+  var muted=false;try{muted=localStorage.getItem(KEY)==='1';}catch(_){}
+  var ctx=null;
+  function ac(){
+    if(ctx)return ctx;
+    try{ctx=new (window.AudioContext||window.webkitAudioContext)();}catch(_){ctx=null;}
+    return ctx;
+  }
+  function tone(c,f,dur,type,gain,at,slide){
+    var t0=c.currentTime+at;
+    var o=c.createOscillator(),g=c.createGain();
+    o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+    if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+dur);
+    g.gain.setValueAtTime(0.0001,t0);
+    g.gain.exponentialRampToValueAtTime(gain,t0+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+    o.connect(g);g.connect(c.destination);
+    o.start(t0);o.stop(t0+dur+0.03);
+  }
+  var S={
+    tap:  [[880,0.045,'sine',0.030,0]],
+    nav:  [[620,0.055,'sine',0.026,0],[520,0.070,'sine',0.022,0.055]],
+    open: [[330,0.090,'sine',0.038,0],[247,0.120,'sine',0.030,0.070]],
+    save: [[700,0.055,'triangle',0.030,0],[1050,0.075,'triangle',0.026,0.060]],
+    done: [[523,0.095,'sine',0.034,0],[784,0.160,'sine',0.030,0.100]]
+  };
+  function play(name){
+    if(muted)return;
+    var c=ac();if(!c)return;
+    if(c.state==='suspended'){try{c.resume();}catch(_){}}
+    (S[name]||S.tap).forEach(function(x){try{tone(c,x[0],x[1],x[2],x[3],x[4],x[5]);}catch(_){}});
+  }
+  window.W=window.W||{};
+  window.W.uiSound={play:play,get muted(){return muted;}};
+  function paint(){
+    var b=document.getElementById('ui-mute');if(!b)return;
+    b.textContent=muted?'🔇':'🔊';
+    b.setAttribute('aria-pressed',String(muted));
+    b.setAttribute('aria-label',muted?'الصوت مكتوم':'الصوت شغال');
+    b.title=muted?'الصوت مكتوم':'الصوت شغال';
+  }
+  function mount(){
+    var tools=document.querySelector('.head-tools');
+    if(!tools||document.getElementById('ui-mute'))return;
+    var b=document.createElement('button');
+    b.id='ui-mute';b.type='button';
+    b.style.cssText='font-size:15px;line-height:1;min-width:34px';
+    b.onclick=function(e){
+      e.stopPropagation();
+      muted=!muted;
+      try{localStorage.setItem(KEY,muted?'1':'0');}catch(_){}
+      paint();
+      if(!muted)play('tap');
+    };
+    tools.insertBefore(b,tools.firstChild);
+    paint();
+  }
+  mount();
+  document.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('button'):null;
+    if(!t||t.id==='ui-mute')return;
+    var txt=(t.textContent||'').replace(/\s+/g,' ').trim();
+    if(/^(قفل الطلب|رفع للإداريات|اتمسح|اترفض|حذف الطلب)/.test(txt))play('done');
+    else if(/^(سجّل|احفظ|حفظ|استلمت العربية|ابدأ الشغل|دخول|التالي|تسجيل)/.test(txt))play('save');
+    else if((t.closest&&t.closest('#tabbar'))||/^(رجوع|المشرف|مكتب الصيانة)$/.test(txt))play('nav');
+    else if(/^[A-Za-z]{1,3}\d{2,4}/.test(txt)||(/·/.test(txt)&&/جديدة|مستلمة|شغالة|مرفوعة/.test(txt)))play('open');
+    else play('tap');
+  },true);
 })();
