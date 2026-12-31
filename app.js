@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='67';
+var CLIENT_BUILD='68';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -411,7 +411,7 @@ W.loginPage=(again=false)=>{if(tab==='tech'&&!SHOW_TECH_LOGIN){tab='board';notic
 })();
 ;
 (()=>{
-const WAIT=20000, FULL=300000;
+const WAIT=10000, FULL=300000;
 let queue, report, known=null, ctx, primed=false, checking=false, lastFull=0, mute=false;
 const storageKey='dar-admin-mute-'+window.STORAGE_SCOPE;
 try{mute=localStorage.getItem(storageKey)==='1';}catch(_){}
@@ -451,7 +451,7 @@ setInterval(check,WAIT);
 })();
 ;
 (()=>{
-const WAIT=20000,FULL=60000;
+const WAIT=10000,FULL=60000;
 const key='dar-workshop-sound-'+window.STORAGE_SCOPE;
 let muted=false,stage='idle',seen=null,previousVersion,lastFull=0,checking=false,arrived=0,showStatus='';
 const seenKey='dar-seen-'+window.STORAGE_SCOPE, arrivedKey='dar-arrived-'+window.STORAGE_SCOPE;
@@ -973,4 +973,21 @@ async function finish(){if(rec||busy||W.voiceBusy?.())return;if(!validOdo())retu
     else if(/^[A-Za-z]{1,3}\d{2,4}/.test(txt)||(/·/.test(txt)&&/جديدة|مستلمة|شغالة|مرفوعة/.test(txt)))play('open');
     else play('tap');
   },true);
+})();
+
+/* ---- app icon badge (build 68): the number of requests still «جديدة» ---- */
+(function(){
+  function sync(){
+    try{
+      if(!navigator||!('setAppBadge' in navigator))return;
+      var t=(document.body&&document.body.innerText)||'';
+      var m=t.match(/([0-9٠-٩]+)\s*جديدة/);
+      var n=0;
+      if(m){var s=m[1].replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d));});n=parseInt(s,10)||0;}
+      if(n>0)navigator.setAppBadge(n);else navigator.clearAppBadge();
+    }catch(_){}
+  }
+  window.addEventListener('load',sync);
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')sync();});
+  setInterval(sync,15000);
 })();
