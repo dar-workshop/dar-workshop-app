@@ -6,7 +6,7 @@ function darRole(){
   try{if(document.querySelector('.office-strip'))return 'admin';}catch(_){}
   return 'supervisor';
 }
-var CLIENT_BUILD='62';
+var CLIENT_BUILD='63';
 var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة العامة اللي بيقراها الكود بره الـIIFE (النسخة المحلية جوه الـIIFE بتفضل زي ما هي) */
 
 /* حارس التحميل: لو أي سطر وقع أثناء فتح الشاشة، تظهر رسالة عربية بدل شاشة فاضية. */
@@ -17,6 +17,11 @@ var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة �
     try{
       var v=document.getElementById('view');
       if(!v||v.firstChild)return;           /* لو فيه أي حاجة اترسمت، مانلمسهاش */
+      try{
+        var had=false;
+        for(var li=localStorage.length-1;li>=0;li--){var lk=localStorage.key(li);if(lk&&lk.indexOf('dar-workshop-')===0){had=true;localStorage.removeItem(lk);}}
+        if(had&&!sessionStorage.getItem('dw_relogin')){sessionStorage.setItem('dw_relogin','1');location.reload();return;}
+      }catch(_){}
       shown=true;
       v.setAttribute('data-fatal','1');
       var s=document.createElement('section');
@@ -32,7 +37,7 @@ var SHOW_TECH_LOGIN=false; /* الفني متوقف مؤقتًا: القيمة �
 /* جلسة فني قديمة متخزنة على الجهاز: تتشال بهدوء لأن دخول الفنيين متوقف. */
 try{var _tk='dar-workshop-'+window.STORAGE_SCOPE+'-tech';if(!SHOW_TECH_LOGIN&&localStorage.getItem(_tk))localStorage.removeItem(_tk);}catch(_){}
 const DAR_BACKEND = window.DAR_BACKEND;
-const DAR_WRITES = ['apiSign','apiStart','apiBegin','apiFinish','apiClose','apiCreate','apiAdminEdit','apiReject','apiDeleteJob','apiTeamSave','apiVoice'];
+const DAR_WRITES = ['apiSign','apiSignOut','apiPinChange','apiPinReset','apiStart','apiBegin','apiFinish','apiClose','apiCreate','apiAdminEdit','apiReject','apiDeleteJob','apiTeamSave','apiVoice'];
 window.__darInline=true;
 function darJsonp(fn,args){
   return new Promise((yes,no)=>{
